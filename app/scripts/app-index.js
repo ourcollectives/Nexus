@@ -1916,6 +1916,15 @@ async function cloudInit(){if(!(CONFIG.supabaseUrl&&CONFIG.supabasePublishableKe
   const {data:{session}}=await supabase.auth.getSession();ui.session=session;if(session)await loadMembership();else render();
  }catch(e){ui.connectionError='Connection setup failed: '+(e?.message||'unknown error');document.getElementById('app').innerHTML=`<div class="auth-page"><div class="auth-panel"><h1>Configuration problem</h1><p>${esc(ui.connectionError)}</p><p>For safety, this app does not silently fall back to demo mode when cloud configuration is supplied.</p></div></div>`}
 }
+function nexusEntryWorkspace(profile, memberships, entry) {
+ const fallback=profile.collective==='hq'?'All Collectives':(workspaceForCollective[profile.collective]||'Job Collective');
+ if(!['job','code','creative'].includes(entry))return fallback;
+ if(profile.collective===entry)return workspaceForCollective[entry];
+ if(profile.role!=='management')return fallback;
+ const inDivision=memberships.some(membership=>membership.slug===entry);
+ const inHQ=['hq','all'].includes(profile.collective)&&memberships.some(membership=>membership.slug==='hq');
+ return inDivision||inHQ?workspaceForCollective[entry]:fallback;
+}
 async function loadMembership(){
  if(!supabase||!ui.session||cc12State.mode==='password')return;
  const {data,error}=await supabase.from('cc5_profiles').select('user_id,display_name,role,collective,client_id,active').eq('user_id',ui.session.user.id).eq('active',true).maybeSingle();
@@ -1933,16 +1942,18 @@ async function loadMembership(){
       ui.teamMode=false;ui.member=null;document.getElementById('app').innerHTML=`<div class="auth-page"><div class="auth-panel">${brandIcon()}<h1>Organization access not granted</h1><p>${esc(ui.connectionError)}</p><button class="btn" data-action="sign-out">Sign out</button></div></div>`;return;}
     ui.orgMemberships=authorized.map(m=>({...m,slug:m.cc_org_units.slug,name:m.cc_org_units.name}));
   } else ui.orgMemberships=[];
-  ui.timer=null;persistTimer();ui.member=data;ui.orgId='the-collectives';ui.role=data.role;ui.teamMode=true;
-  void cc13Refresh();
+  ui.timer=null;persistTimer();ui.member=data;ui.orgId='the-collectives';ui.role=data.role;ui.teamMode=false;
  try{
   const [level,factors]=await Promise.all([supabase.auth.mfa.getAuthenticatorAssuranceLevel(),supabase.auth.mfa.listFactors()]);
+  if(level.error||factors.error)throw new Error('Unable to verify this session.');
   const current=level.data?.currentLevel||'aal1';const verified=(factors.data?.totp||[]).filter(f=>f.status==='verified');
   if(verified.length&&current!=='aal2'){cc12State.mfaFactorId=verified[0].id;cc12State.mode='mfa';render();return;}
   if(cc12State.mode==='mfa')cc12State.mode='login';
- }catch{cc12State.feedback='Unable to check account verification. Please try signing in again.';cc12State.feedbackError=true;cc12State.mode='mfa';render();return;}
+ }catch{cc12State.feedback='Unable to check account verification. Please try signing in again.';cc12State.feedbackError=true;cc12State.mode='login';render();return;}
+ ui.teamMode=true;
+ void cc13Refresh();
  void cc11RefreshMfaStatus();
- ui.workspace=data.collective==='hq'?'All Collectives':(workspaceForCollective[data.collective]||'Job Collective');
+ ui.workspace=nexusEntryWorkspace(data,ui.orgMemberships,new URLSearchParams(location.search).get('from'));
  ui.route=decodeURIComponent(location.hash.slice(1)||'Overview');if(!can(ui.route))ui.route='Overview';
  await refreshCloud();
 }

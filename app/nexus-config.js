@@ -1,9 +1,7 @@
-// Browser-public settings only. Keep this file free of secret or service-role keys.
-// Nexus production authentication remains disabled until an approved dedicated backend
-// and authorization / RLS policies have been verified.
+// Collectives HQ Staging pilot. This configuration contains only browser-public values.
 const nexusPublicConfig = Object.freeze({
-  supabaseUrl: '',
-  supabasePublishableKey: ''
+  supabaseUrl: 'https://wkejqpvecvqxvmuumkrb.supabase.co',
+  supabasePublishableKey: 'sb_publishable_QETSerUc8eTmb3DNLDcGBA__yKKYb4j'
 });
 window.NEXUS_CONFIG = nexusPublicConfig;
-window.COLLECTIVE_CONFIG = nexusPublicConfig; // compatibility with the existing app adapter
+window.COLLECTIVE_CONFIG = nexusPublicConfig;
