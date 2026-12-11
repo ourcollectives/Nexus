@@ -238,14 +238,14 @@ function endActiveBreak(t){if(!t||t.status!=='break')return;const seconds=ongoin
 const previewFile=!!document.querySelector('meta[name="cc-preview-mode"]');
 
 // v11.1 branded, invite-only login; preview role picker is never an authentication mechanism.
-const cc12State={previewEntered:false,previewRole:'management',mode:'login',email:'',busy:false,feedback:'',feedbackError:false,mfaFactorId:'',mfaFactors:[],mfaBusy:false};
+const cc12State={previewEntered:false,previewRole:'management',mode:'login',recoveryPending:false,email:'',busy:false,feedback:'',feedbackError:false,mfaFactorId:'',mfaFactors:[],mfaBusy:false};
 const cc12Glyph=(name)=>{
  const shapes={lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',arrow:'<path d="M4 12h15M13 6l6 6-6 6"/>',users:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6M18 15c2 0 3 2 3 4"/>',briefcase:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',info:'<circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7v1"/>'};return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[name]||shapes.info}</svg>`;
 };
 function cc12AuthPage(){
  const isDemo=previewFile,configured=!!(CONFIG.supabaseUrl&&CONFIG.supabasePublishableKey),mode=cc12State.mode;
- const modeTitle={login:'Welcome back.',recover:'Recover your account.',password:'Set a new password.',mfa:'Verify your identity.'};
- const modeText={login:'Sign in to your organization workspace. Access is determined by your verified account and assignments.',recover:'Enter your invited work email. We will send a secure recovery link if the account exists.',password:'Choose a new password for your account. You will return to your authorized workspace after it is updated.',mfa:'Confirm the code from your authenticator app to finish signing in.'};
+ const modeTitle={login:'Welcome back.',recover:'Recover your account.',checkingRecovery:'Checking your recovery link.',password:'Set a new password.',mfa:'Verify your identity.'};
+ const modeText={login:'Sign in to your organization workspace. Access is determined by your verified account and assignments.',recover:'Enter your invited work email. We will send a secure recovery link if the account exists.',checkingRecovery:'Nexus is checking whether your account requires an authenticator code.',password:'Choose a new password for your account. You will return to your authorized workspace after it is updated.',mfa:cc12State.recoveryPending?'Enter your authenticator code to continue resetting your password.':'Confirm the code from your authenticator app to finish signing in.'};
  const entryLabels={job:'Job Collectives',code:'Code Collectives',creative:'Creative Collectives',collectives:'The Collectives',nexus:'Nexus'}; const fromKey=new URLSearchParams(location.search).get('from'); const entrySource=Object.prototype.hasOwnProperty.call(entryLabels,fromKey)?entryLabels[fromKey]:null;
  const help=cc12State.feedback?`<div class="cc12-feedback ${cc12State.feedbackError?'error':''}" role="status" aria-live="polite">${esc(cc12State.feedback)}</div>`:'';
  const emailField=`<label class="cc12-field" for="cc12-email">Work email<input id="cc12-email" name="email" type="email" autocomplete="email" inputmode="email" value="${esc(cc12State.email)}" placeholder="name@yourcompany.com" maxlength="254" required></label>`;
@@ -274,16 +274,48 @@ async function cc12SubmitRecovery(form){
  const button=form.querySelector('[type="submit"]');if(button){button.disabled=true;button.textContent='Sending…'}
  try{const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});cc12AuthFeedback(error?'Unable to process recovery. Contact Management if the issue continues.':'If an invited account exists for this address, a recovery email has been requested.',!!error)}catch{cc12AuthFeedback('Recovery is temporarily unavailable. Please try again.',true)}finally{cc12State.busy=false}
 }
+async function cc12PrepareRecovery(){
+ if(!cc12State.recoveryPending||!ui.session||!supabase)return;
+ const recoveryUser=ui.session.user.id;
+ try{
+  const [level,factors]=await Promise.all([supabase.auth.mfa.getAuthenticatorAssuranceLevel(),supabase.auth.mfa.listFactors()]);
+  if(!cc12State.recoveryPending||ui.session?.user.id!==recoveryUser)return;
+  if(level.error||factors.error)throw new Error('Could not verify recovery session.');
+  const factor=factors.data?.totp?.find(candidate=>candidate.status==='verified');
+  if(factor&&level.data?.currentLevel!=='aal2'){
+   cc12State.mfaFactorId=factor.id;
+   cc12State.mode='mfa';
+  }else{
+   if(level.data?.nextLevel==='aal2'&&level.data.currentLevel!=='aal2')throw new Error('No supported authenticator found.');
+   cc12State.mode='password';
+  }
+  cc12AuthFeedback('');
+ }catch{
+  if(!cc12State.recoveryPending||ui.session?.user.id!==recoveryUser)return;
+  cc12State.mode='recover';
+  cc12AuthFeedback('Nexus could not verify your recovery session. Request a new link. If the issue continues, contact Management.',true);
+ }
+}
 async function cc12SubmitNewPassword(form){
  if(!supabase||!ui.session)return cc12AuthFeedback('Your recovery session has expired. Request a new link.',true);
  const f=new FormData(form),password=String(f.get('password')||''),confirm=String(f.get('confirm')||'');if(password!==confirm||password.length<12)return cc12AuthFeedback('Passwords must match and contain at least 12 characters.',true);
  if(cc12State.busy)return;cc12State.busy=true;const button=form.querySelector('[type="submit"]');if(button){button.disabled=true;button.textContent='Updating…'}
- try{const {error}=await supabase.auth.updateUser({password});if(error)return cc12AuthFeedback('Password could not be updated. Request a fresh recovery link.',true);cc12State.mode='login';cc12State.feedback='Password updated successfully.';await loadMembership()}catch{cc12AuthFeedback('Password update failed. Try again.',true)}finally{cc12State.busy=false}
+ try{
+  const {error}=await supabase.auth.updateUser({password});
+  if(error?.code==='insufficient_aal')return await cc12PrepareRecovery();
+  if(error?.code==='same_password')return cc12AuthFeedback('Choose a password different from your current password.',true);
+  if(error?.code==='weak_password')return cc12AuthFeedback('Choose a stronger password and try again.',true);
+  if(error)return cc12AuthFeedback('Password could not be updated. Request a fresh recovery link.',true);
+  cc12State.recoveryPending=false;
+  cc12State.mode='login';
+  cc12State.feedback='Password updated successfully.';
+  await loadMembership();
+ }catch{cc12AuthFeedback('Password update failed. Try again.',true)}finally{cc12State.busy=false}
 }
 async function cc12SubmitMfa(form){
  if(!supabase||!ui.session)return cc12AuthFeedback('Sign in again to continue.',true);
  if(cc12State.busy)return;cc12State.busy=true;const code=String(new FormData(form).get('code')||'').trim();
- try{const {data:challenge,error:e1}=await supabase.auth.mfa.challenge({factorId:cc12State.mfaFactorId});if(e1)throw e1;const {error:e2}=await supabase.auth.mfa.verify({factorId:cc12State.mfaFactorId,challengeId:challenge.id,code});if(e2)throw e2;cc12State.mode='login';cc12State.feedback='';await loadMembership()}catch{cc12AuthFeedback('Code not accepted. Check your authenticator and try again.',true)}finally{cc12State.busy=false}
+ try{const {data:challenge,error:e1}=await supabase.auth.mfa.challenge({factorId:cc12State.mfaFactorId});if(e1)throw e1;const {error:e2}=await supabase.auth.mfa.verify({factorId:cc12State.mfaFactorId,challengeId:challenge.id,code});if(e2)throw e2;if(cc12State.recoveryPending){cc12State.mode='password';return cc12AuthFeedback('Identity verified. Choose a new password.');}cc12State.mode='login';cc12State.feedback='';await loadMembership()}catch{cc12AuthFeedback('Code not accepted. Check your authenticator and try again.',true)}finally{cc12State.busy=false}
 }
 
 const previewPinnedRole=previewFile&&['management','hr','partner','client'].includes(window.COLLECTIVE_PREVIEW_ROLE)?window.COLLECTIVE_PREVIEW_ROLE:null;
@@ -1909,9 +1941,17 @@ async function cloudInit(){if(!(CONFIG.supabaseUrl&&CONFIG.supabasePublishableKe
  try{const pkg=await import('https://esm.sh/@supabase/supabase-js@2.49.4');supabase=pkg.createClient(CONFIG.supabaseUrl,CONFIG.supabasePublishableKey,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
   supabase.auth.onAuthStateChange((event,session)=>{
     ui.session=session;
-    if(event==='PASSWORD_RECOVERY'){cc12State.mode='password';cc12State.feedback='';ui.teamMode=false;render();return;}
-    if(!session){state=Object.fromEntries(Object.keys(seed()).map(k=>[k,[]]));ui.teamMode=false;ui.orgId=null;ui.member=null;directory=[];cc12State.mode='login';render();return;}
-    if(cc12State.mode!=='password')setTimeout(loadMembership,0);
+    if(event==='PASSWORD_RECOVERY'){
+     cc12State.recoveryPending=true;
+     cc12State.mode='checkingRecovery';
+     cc12State.feedback='';
+     ui.teamMode=false;
+     render();
+     setTimeout(cc12PrepareRecovery,0);
+     return;
+    }
+    if(!session){cc12State.recoveryPending=false;state=Object.fromEntries(Object.keys(seed()).map(k=>[k,[]]));ui.teamMode=false;ui.orgId=null;ui.member=null;directory=[];cc12State.mode='login';render();return;}
+    if(!cc12State.recoveryPending)setTimeout(loadMembership,0);
    });
   const {data:{session}}=await supabase.auth.getSession();ui.session=session;if(session)await loadMembership();else render();
  }catch(e){ui.connectionError='Connection setup failed: '+(e?.message||'unknown error');document.getElementById('app').innerHTML=`<div class="auth-page"><div class="auth-panel"><h1>Configuration problem</h1><p>${esc(ui.connectionError)}</p><p>For safety, this app does not silently fall back to demo mode when cloud configuration is supplied.</p></div></div>`}
@@ -1926,7 +1966,7 @@ function nexusEntryWorkspace(profile, memberships, entry) {
  return inDivision||inHQ?workspaceForCollective[entry]:fallback;
 }
 async function loadMembership(){
- if(!supabase||!ui.session||cc12State.mode==='password')return;
+ if(!supabase||!ui.session||cc12State.recoveryPending)return;
  const {data,error}=await supabase.from('cc5_profiles').select('user_id,display_name,role,collective,client_id,active').eq('user_id',ui.session.user.id).eq('active',true).maybeSingle();
  if(error||!data||!access[data.role]){
   ui.connectionError=error?.message||'Your account is signed in but has not been granted access. Contact Management.';
