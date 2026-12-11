@@ -1965,35 +1965,62 @@ function nexusEntryWorkspace(profile, memberships, entry) {
  const inHQ=['hq','all'].includes(profile.collective)&&memberships.some(membership=>membership.slug==='hq');
  return inDivision||inHQ?workspaceForCollective[entry]:fallback;
 }
+async function nexusActiveMemberships(userId) {
+ const {data:members,error:membershipError}=await supabase.from('cc_org_memberships')
+   .select('unit_id,role,status,starts_at,ends_at').eq('user_id',userId).eq('status','active');
+ if(membershipError)return {members:[],error:membershipError};
+ const now=Date.now();
+ const active=(members||[]).filter(member=>member.unit_id&&
+   (!member.starts_at||new Date(member.starts_at).getTime()<=now)&&
+   (!member.ends_at||new Date(member.ends_at).getTime()>now));
+ if(!active.length)return {members:[],error:null};
+ const unitIds=[...new Set(active.map(member=>member.unit_id))];
+ const {data:units,error:unitsError}=await supabase.from('cc_org_units')
+   .select('id,slug,name').eq('active',true).in('id',unitIds);
+ if(unitsError)return {members:[],error:unitsError};
+ const byId=new Map((units||[]).map(unit=>[unit.id,unit]));
+ return {members:active.flatMap(member=>{
+  const unit=byId.get(member.unit_id);
+  return unit?.slug?[{...member,slug:unit.slug,name:unit.name}]:[];
+ }),error:null};
+}
+function nexusAccessNotice(title,message) {
+ ui.connectionError=message;ui.teamMode=false;ui.member=null;ui.orgId=null;ui.orgMemberships=[];
+ document.getElementById('app').innerHTML=`<div class="auth-page"><div class="auth-panel">${brandIcon()}<h1>${esc(title)}</h1><p>${esc(message)}</p><button class="btn" data-action="sign-out">Sign out</button></div></div>`;
+}
 async function loadMembership(){
  if(!supabase||!ui.session||cc12State.recoveryPending)return;
- const {data,error}=await supabase.from('cc5_profiles').select('user_id,display_name,role,collective,client_id,active').eq('user_id',ui.session.user.id).eq('active',true).maybeSingle();
- if(error||!data||!access[data.role]){
-  ui.connectionError=error?.message||'Your account is signed in but has not been granted access. Contact Management.';
-  ui.member=null;ui.orgId=null;ui.teamMode=false;
-  document.getElementById('app').innerHTML=`<div class="auth-page"><div class="auth-panel">${brandIcon()}<h1>Access not granted</h1><p>${esc(ui.connectionError)}</p><button class="btn" data-action="sign-out">Sign out</button></div></div>`;
-  return;
- }
-  if(data.role!=='client'){
-    const {data:members,error:membershipError}=await supabase.from('cc_org_memberships')
-      .select('unit_id,role,status,starts_at,ends_at,cc_org_units(slug,name)').eq('user_id',ui.session.user.id).eq('status','active');
-    const authorized=(members||[]).filter(m=>m.cc_org_units?.slug&&(!m.ends_at||new Date(m.ends_at)>new Date())&&(!m.starts_at||new Date(m.starts_at)<=new Date()));
-    if(membershipError||!authorized.length){ui.connectionError='Your account has no active organizational membership. Contact authorized HR.';
-      ui.teamMode=false;ui.member=null;document.getElementById('app').innerHTML=`<div class="auth-page"><div class="auth-panel">${brandIcon()}<h1>Organization access not granted</h1><p>${esc(ui.connectionError)}</p><button class="btn" data-action="sign-out">Sign out</button></div></div>`;return;}
-    ui.orgMemberships=authorized.map(m=>({...m,slug:m.cc_org_units.slug,name:m.cc_org_units.name}));
-  } else ui.orgMemberships=[];
-  ui.timer=null;persistTimer();ui.member=data;ui.orgId='the-collectives';ui.role=data.role;ui.teamMode=false;
+ const userId=ui.session.user.id;
+ const sameUser=()=>ui.session?.user.id===userId&&!cc12State.recoveryPending;
  try{
   const [level,factors]=await Promise.all([supabase.auth.mfa.getAuthenticatorAssuranceLevel(),supabase.auth.mfa.listFactors()]);
+  if(!sameUser())return;
   if(level.error||factors.error)throw new Error('Unable to verify this session.');
   const current=level.data?.currentLevel||'aal1';const verified=(factors.data?.totp||[]).filter(f=>f.status==='verified');
-  if(verified.length&&current!=='aal2'){cc12State.mfaFactorId=verified[0].id;cc12State.mode='mfa';render();return;}
+  if(verified.length&&current!=='aal2'){ui.teamMode=false;cc12State.mfaFactorId=verified[0].id;cc12State.mode='mfa';render();return;}
+  if(level.data?.nextLevel==='aal2'&&current!=='aal2')throw new Error('No supported authenticator found.');
   if(cc12State.mode==='mfa')cc12State.mode='login';
- }catch{cc12State.feedback='Unable to check account verification. Please try signing in again.';cc12State.feedbackError=true;cc12State.mode='login';render();return;}
- ui.teamMode=true;
+ }catch{
+  if(!sameUser())return;
+  return nexusAccessNotice('Identity verification unavailable','Nexus could not verify this session. Sign out and try again.');
+ }
+ const {data,error}=await supabase.from('cc5_profiles').select('user_id,display_name,role,collective,client_id,active').eq('user_id',userId).eq('active',true).maybeSingle();
+ if(!sameUser())return;
+ if(error)return nexusAccessNotice('Account access could not be checked','Refresh this page to try again.');
+ if(!data||!access[data.role])return nexusAccessNotice('Access not granted','Your account is signed in but has not been granted access. Contact Management.');
+ let memberships=[];
+ if(data.role!=='client'){
+  const result=await nexusActiveMemberships(userId);
+  if(!sameUser())return;
+  if(result.error)return nexusAccessNotice('Organization access could not be checked','Refresh this page to try again.');
+  if(!result.members.length)return nexusAccessNotice('Organization access not granted','Your account has no active organizational membership. Contact authorized HR.');
+  memberships=result.members;
+ }
+ ui.orgMemberships=memberships;
+ ui.timer=null;persistTimer();ui.member=data;ui.orgId='the-collectives';ui.role=data.role;ui.teamMode=true;
  void cc13Refresh();
  void cc11RefreshMfaStatus();
- ui.workspace=nexusEntryWorkspace(data,ui.orgMemberships,new URLSearchParams(location.search).get('from'));
+ ui.workspace=nexusEntryWorkspace(data,memberships,new URLSearchParams(location.search).get('from'));
  ui.route=decodeURIComponent(location.hash.slice(1)||'Overview');if(!can(ui.route))ui.route='Overview';
  await refreshCloud();
 }
