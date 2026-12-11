@@ -1,0 +1,747 @@
+
+.nx-mobile-workspace,
+.nx-mobile-signout,
+.nx-mobile-workpad,
+.app .topbar .nx-mobile-orbit,
+.nx-mobile-shift-time { display: none; }
+.nx-preview-link { color: #cbb8ff; font-size: .875rem; text-underline-offset: .2em; }
+.nx-preview-return { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; }
+.nx-hosted-demo .cc12-preview-box > p { color: #bdc9e8; font-size: .875rem; }
+.nx-hosted-demo .cc12-demo-divider { display: none; }
+.nx-hosted-demo .cc12-preview-box { max-width: 100%; }
+.nx-hosted-demo .cc12-preview-option { min-height: 48px; font-size: .875rem !important; }
+
+@media (max-width: 720px) {
+  .cc12-login .cc12-brand-side {
+    min-height: 0;
+    padding: calc(18px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 22px max(20px, env(safe-area-inset-left));
+  }
+  .cc12-login .cc12-brand-side .nexus-auth-lockup { width: min(155px, 54vw); }
+  .cc12-login .cc12-brand-main { margin: 14px 0 0; }
+  .cc12-login .cc12-brand-main .cc12-overline,
+  .cc12-login .cc12-brand-main > p,
+  .cc12-login .cc12-collectives { display: none; }
+  .cc12-login .cc12-brand-main h1 { margin: 0; font-size: clamp(24px, 6vw, 38px); letter-spacing: -.04em; }
+  .cc12-login .cc12-brand-main h1 br { display: none; }
+  .cc12-login .cc12-brand-main h1 em { display: inline; margin-inline-start: .2em; }
+  .cc12-login .cc12-form-side {
+    padding: 22px max(20px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  }
+  .cc12-login .cc12-badge { margin-bottom: 10px; }
+  .cc12-login .cc12-subtitle { margin-bottom: 16px; font-size: .875rem; }
+  .cc12-login .cc12-field { font-size: .875rem; }
+  .cc12-login .cc12-field input { min-height: 52px; font-size: 1rem; }
+  .cc12-login .cc12-primary { min-height: 48px; font-size: .9375rem !important; }
+  .cc12-login .cc12-link { min-height: 44px; font-size: .875rem !important; }
+  .cc12-login .cc12-showpass { top: 4px; bottom: 4px; min-width: 48px; }
+  .cc12-login .cc12-primary:disabled { cursor: default; }
+  .cc12-login .cc12-footnote { margin-top: 18px; padding-top: 12px; }
+  .nx-hosted-demo .cc12-preview-box { padding: 12px; }
+}
+
+@media (max-width: 850px) {
+  .app .main {
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  .app .topbar { height: calc(60px + env(safe-area-inset-top)); gap: 5px; padding-top: env(safe-area-inset-top); }
+  .app .topbar .top-spacer,
+  .app .topbar .cc12-logout-top { display: none; }
+  .app .topbar .mobile-current { flex: 1 1 0; font-size: .875rem; }
+  .app .topbar .circlebtn { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+  .app .topbar .nx-mobile-orbit { display: inline-grid; color: var(--nx-accent-text); }
+  .app .topbar .nx-mobile-orbit[aria-pressed=true] { background: var(--accent-tint); }
+  .app .orbit-fab, .app :is(.workpad-launch,.workpad-collapsed) { display: none !important; }
+  .app .orbit-float, .app .workpad-panel { bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
+  .app .orbit-chief, .app .workpad-panel {
+    max-height: min(64dvh, calc(100dvh - 154px - env(safe-area-inset-bottom))) !important;
+    overscroll-behavior: contain;
+  }
+  .app .workpad-head-actions .workpad-icon-btn { width: 44px; height: 44px; }
+  .app .workpad-head-actions [data-action="minimize-workpad"] { display: none; }
+  .app .mobile-bottom {
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    bottom: calc(6px + env(safe-area-inset-bottom));
+    padding: 4px;
+    border-radius: 19px;
+    background: color-mix(in srgb, var(--paper) 95%, transparent);
+  }
+  .app .mobile-bottom button { min-height: 48px; font-size: .6875rem; }
+  .app .mobile-bottom .nx-mobile-shift-time { display: block; font-size: .6875rem; font-variant-numeric: tabular-nums; }
+  .app .nx-mobile-signout { display: flex; width: 100%; min-height: 44px; margin-top: 6px; justify-content: center; }
+  .app .nx-mobile-workpad { display: inline-flex; min-height: 44px; }
+  .app .workspace-tabs { display: none; }
+  .app .nx-mobile-workspace {
+    position: relative; display: flex; align-items: center; gap: 8px;
+    min-width: 0; min-height: 48px; margin: 10px 0 12px; padding: 0 12px;
+    font-size: .8125rem; font-weight: 700; color: var(--muted); background: var(--paper);
+    border: 1px solid var(--line); border-radius: 12px;
+  }
+  .nx-mobile-workspace > span { flex: none; }
+  .nx-mobile-workspace::after {
+    content: ""; pointer-events: none; position: absolute; right: 16px; width: 7px; height: 7px;
+    border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg);
+  }
+  .nx-mobile-workspace:has(.nx-workspace-value)::after { display: none; }
+  .app .nx-mobile-workspace select, .app .nx-mobile-workspace .nx-workspace-value {
+    flex: 1 1 0; min-width: 0; color: var(--text); font-size: 1rem; font-weight: 750;
+  }
+  .app .nx-mobile-workspace select {
+    appearance: none; padding: 0 23px 0 4px; min-height: 46px; border: 0;
+    background: transparent; border-radius: 8px;
+  }
+  .app .nx-mobile-workspace option { color: var(--text); background: var(--paper); }
+  .app .nx-mobile-workspace:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .app .nx-mobile-workpad:focus-visible { outline: 2px solid var(--accent); }
+  .app :is(.modal,.search-panel) { max-height: min(calc(100dvh - 28px), var(--nx-visual-height, 100dvh) - 24px); }
+  .app .search-panel { overflow: auto; }
+  .app :is(.modal-backdrop,.search-overlay) {
+    align-items: start; padding-top: max(12px, env(safe-area-inset-top));
+  }
+  .app :is(input:not([type=checkbox],[type=radio]),select,textarea) { font-size: 1rem; }
+}
+@media (max-width: 600px) {
+  .app .topbar .menu-toggle { display: none; }
+  .app .topbar .mobile-top-logo { display: flex !important; flex: none; }
+  .app .topbar .mobile-top-logo .brand-chain { width: 28px; height: 28px; }
+  .app .main .pwa-status-row { margin: 5px 0 8px; min-height: 26px; }
+  .app .main .welcome-card { padding: 13px 37px 13px 12px; align-items: center; gap: 10px; margin-bottom: 12px; min-height: auto; }
+  .app .main .welcome-graphic { margin: 0; width: 43px; min-width: 43px; height: 43px; border-radius: 12px; }
+  .app .main .welcome-graphic img { width: 32px !important; height: 32px !important; }
+  .app .main .welcome-copy h2 { font-size: 1rem; margin: 0; }
+  .app .main .welcome-copy :is(.eyebrow,p,.welcome-actions) { display: none; }
+  .app .main .welcome-card .welcome-dismiss { top: 7px; right: 3px; width: 44px; height: 44px; }
+  .app .main .hero { margin-block: 14px; gap: 10px; }
+  .app .main .hero h1 { font-size: clamp(22px, 6vw, 28px); }
+  .app .main .hero p { font-size: .875rem; }
+  .app .main .hero .actions .btn { min-height: 44px; }
+  .app .main .ccm-focus { margin-bottom: 12px; }
+  .app .main .ccm-focus-action { min-height: 44px; }
+  .app .main .cc84-pin-page { display: none; }
+  .app .modal .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .app .modal .form-grid .full { grid-column: auto; }
+  .app :is(.modal,.search-panel) button { min-height: 44px; }
+}
+@media (max-width: 350px) {
+  .app .topbar { gap: 3px; }
+  .app .topbar .mobile-current { font-size: .8125rem; }
+  .app .mobile-bottom button { font-size: .625rem; }
+  .nx-hosted-demo .cc12-preview-option { font-size: .8125rem !important; }
+}
+@media (max-width: 850px) {
+  body { min-width: 0; }
+  .app .nx-time-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .app .nx-time-layout .time-workspace { display: contents; }
+  .app .nx-time-layout .metrics { order: 1; margin-bottom: 0; }
+  .app .nx-time-layout .timer-card .btn { min-height: 48px; }
+  .app .nx-time-layout .timer-project-row .select { min-height: 48px; }
+  .app .ccm-focus {
+    background: radial-gradient(ellipse at 100% 10%, rgba(var(--accent-rgb), .32), transparent 68%), #17213b;
+    border-color: rgba(var(--accent-rgb), .42);
+    box-shadow: inset 0 1px rgba(255,255,255,.12), 0 10px 28px rgba(var(--accent-rgb),.12);
+  }
+  .app .ccm-focus .ccm-focus-action { background: var(--accent); border-color: var(--accent); }
+}
+@media (max-width: 720px) {
+  .cc12-login .cc12-showpass { background: #273352; color: #e3e8ff; font-size: .8125rem !important; }
+}
+@media (max-width: 850px) {
+  .app .topbar .notification-trigger { display: none; }
+  .app .mobile-bottom button { position: relative; }
+  .app .mobile-bottom .notification-dot { top: 5px; right: calc(50% - 14px); }
+  .app .nx-mobile-workspace select:focus-visible { outline: none; }
+  .app .nx-task-layout { display: flex; flex-direction: column; gap: 14px; }
+  .app .nx-task-layout .ccu-summary { order: 1; margin-bottom: 0; }
+  .app.dark .ccm-focus {
+    background: radial-gradient(ellipse at 100% 10%, rgba(var(--accent-rgb), .35), transparent 70%), #17213b;
+    border-color: rgba(var(--accent-rgb), .42);
+  }
+  .app .btn.primary.ccm-focus-action, .app.dark .btn.primary.ccm-focus-action {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+}
+@media (max-width: 850px) {
+  html:has(#app > .app) { overflow: hidden; overscroll-behavior: none; }
+  html:has(#app > .app.dark), body:has(#app > .app.dark) {
+    background: #090c1b;
+    color-scheme: dark;
+  }
+  #app > .app {
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    --nx-mobile-dock-height: calc(70px + env(safe-area-inset-bottom));
+  }
+  .app > .main {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background-color: var(--bg);
+    padding-bottom: 16px;
+    scroll-padding: calc(70px + env(safe-area-inset-top)) 0 16px;
+    overscroll-behavior-y: contain;
+  }
+  .app:has(.sidebar.open,.modal-backdrop,.search-overlay,.cc84-drawer) > .main {
+    overflow-y: hidden;
+  }
+  .app .mobile-bottom {
+    flex: none;
+    position: relative;
+    inset: auto;
+    grid-template-columns: repeat(var(--nx-shortcuts), minmax(0, 1fr));
+    margin: 5px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    background: var(--panel, var(--paper));
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .app .mobile-bottom button { min-height: 48px; }
+  .app .mobile-bottom button.active {
+    background: color-mix(in srgb, var(--accent) 17%, transparent);
+    color: var(--nx-accent-text);
+  }
+  .app .mobile-top-logo .nexus-brand-icon { clip-path: inset(0 0 0 2%); }
+  .app .orbit-float, .app .workpad-panel {
+    bottom: calc(var(--nx-mobile-dock-height) + 6px) !important;
+  }
+
+  .app .ccu-task-item {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: start;
+    min-height: 0;
+    column-gap: 8px;
+    row-gap: 6px;
+    padding-block: 12px;
+  }
+  .app .ccu-task-check {
+    display: grid;
+    min-height: 44px;
+    width: 36px;
+    place-items: center;
+  }
+  .app .ccu-task-check input {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    width: 21px;
+    height: 21px;
+    margin: 0;
+    border: 1px solid var(--muted);
+    border-radius: 6px;
+    background: var(--paper);
+  }
+  .app .ccu-task-check input:checked { background: var(--accent); border-color: var(--accent); }
+  .app .ccu-task-check input:checked::after {
+    content: "";
+    width: 9px;
+    height: 5px;
+    border-left: 2px solid var(--nx-ink-on-accent);
+    border-bottom: 2px solid var(--nx-ink-on-accent);
+    rotate: -45deg;
+    translate: 0 -1px;
+  }
+  .app .ccu-task-main { padding-top: 4px; }
+  .app .ccu-task-main .cc84-task-name {
+    min-height: 26px;
+    font-size: .9375rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .app .ccu-task-main > small {
+    margin-top: 2px;
+    font-size: .8125rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  .app .ccu-task-item .nx-task-controls {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+  }
+  .app .ccu-task-item :is(.ccu-task-tags,.ccu-card-actions) {
+    min-width: 0;
+    margin: 0;
+    justify-content: flex-start;
+  }
+  .app .ccu-task-item .ccu-card-actions > .btn { min-height: 44px; }
+  .app .ccu-task-item .ccu-card-actions .cc90-orbit-task {
+    position: relative;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    flex-basis: 44px;
+  }
+
+  .app :is(.ccu-task-tags,.cc90-myshift-main,.cc90-myshift-bottom) .pill.status-pill {
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 25px;
+    margin: 0;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: .75rem;
+  }
+  .app :is(.ccu-task-tags,.cc90-myshift-main,.cc90-myshift-bottom) .pill.status-info {
+    --status-bg: color-mix(in srgb, var(--accent) 15%, var(--bg));
+    --status-fg: var(--nx-accent-text);
+    --status-border: color-mix(in srgb, var(--accent) 31%, var(--line));
+  }
+  .app .nx-task-layout .ccu-summary {
+    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: auto;
+  }
+  .app .nx-task-layout .ccu-summary .metric {
+    display: grid;
+    grid-template: "label icon" auto "value icon" auto "note note" auto / minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 4px 6px;
+    height: auto;
+    min-height: 0;
+    padding: 11px 12px;
+  }
+  .app .nx-task-layout .ccu-summary .metric-icon {
+    grid-area: icon;
+    position: static;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+  .app .nx-task-layout .ccu-summary .metric-icon .ico { width: 15px; height: 15px; }
+  .app .nx-task-layout .ccu-summary .metric label {
+    grid-area: label;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    min-height: 0;
+    font-size: .8125rem;
+  }
+  .app .nx-task-layout .ccu-summary .metric .num {
+    grid-area: value;
+    justify-self: start;
+    margin: 0;
+    font-size: 1.4rem;
+    line-height: 1.15;
+  }
+  .app .nx-task-layout .ccu-summary .metric small {
+    grid-area: note;
+    min-height: 0;
+    margin: 0;
+    line-height: 1.35;
+  }
+
+  .app :is(.cc90-myshift-main,.cc90-myshift-bottom) > .ops-card {
+    height: auto !important;
+    padding: 14px;
+  }
+  .app :is(.cc90-myshift-main,.cc90-myshift-bottom) .card-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .app :is(.cc90-myshift-main,.cc90-myshift-bottom) .card-head .btn {
+    min-height: 44px;
+    justify-self: start;
+    margin: 0;
+  }
+  .app :is(.cc90-myshift-main,.cc90-myshift-bottom) :is(.item-row,.ops-break) {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 54px;
+    gap: 8px;
+    padding-block: 9px;
+  }
+  .app :is(.cc90-myshift-main,.cc90-myshift-bottom) :is(.item-row,.ops-break) .miniicon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+  .app :is(.cc90-myshift-main,.cc90-myshift-bottom) :is(.item-row,.ops-break) .miniicon .ico { width: 16px; height: 16px; }
+  .app :is(.cc90-myshift-main,.cc90-myshift-bottom) :is(.item-row,.ops-break) :is(b,small) {
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+  .app :is(.cc90-myshift-main,.cc90-myshift-bottom) :is(.item-row,.ops-break) b { font-size: .875rem; }
+  .app :is(.cc90-myshift-main,.cc90-myshift-bottom) :is(.item-row,.ops-break) small { margin-top: 3px; font-size: .8125rem; }
+
+  .app .cc91-inbox-root { grid-template-columns: minmax(0, 1fr); }
+  .app .cc91-notifications .cc7-update { padding: 0; }
+  .app .cc91-notifications .handoff-notice { min-height: 52px; padding: 10px; gap: 9px; }
+  .app .cc91-notifications .handoff-notice .miniicon { width: 30px; height: 30px; border-radius: 8px; }
+  .app .cc91-notifications .handoff-copy { min-width: 0; }
+  .app .cc91-notifications .handoff-copy b { font-size: .875rem; line-height: 1.3; }
+  .app .cc91-notifications .handoff-copy small { font-size: .8125rem; }
+  .app .cc91-notifications .cc7-update-footer {
+    margin: 0 10px 0 49px;
+    padding: 4px 0;
+    font-size: .8125rem;
+  }
+  .app .cc91-notifications .cc7-update-footer .btn { min-height: 44px !important; }
+}
+@media (min-width: 851px) {
+  .nx-task-controls { display: contents; }
+}
+@media (min-width: 390px) and (max-width: 850px) {
+  .app :is(.cc90-myshift-main,.cc90-myshift-bottom) .card-head:has(> .btn) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+}
+@media (max-width: 980px) {
+  .app .cc91-notifications .cc7-notification-list {
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 375px) {
+  .app .ccu-task-item .nx-task-controls {
+    grid-column: 1 / -1;
+    padding-inline-start: 6px;
+  }
+}
+/* Layouts for task details, shift actions, and mobile workflow views. */
+.app .nx-task-title { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+.app .nx-task-chevron, .app .nx-view-controls { display: none; }
+.app .nx-task-meta { display: flex; flex-wrap: wrap; column-gap: 8px; }
+.app .nx-task-meta span + span::before { content: "·"; margin-right: 8px; color: var(--muted); }
+.app .nx-task-date {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: .75rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.app .nx-task-date.nx-overdue { color: #a63249; font-weight: 700; }
+.app.dark .nx-task-date.nx-overdue { color: #ffadbe; }
+.app .nx-priority { color: var(--muted); font-size: .75rem; line-height: 1.35; }
+.app .nx-priority-high { color: var(--text); font-weight: 700; }
+.app .nx-stage-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.app .nx-stage-filters .btn { min-height: 44px; justify-content: space-between; gap: 5px; white-space: nowrap; }
+.app .nx-stage-filters .btn b { color: var(--muted); font-variant-numeric: tabular-nums; }
+.app .nx-stage-filters .btn[aria-pressed=true] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+  color: var(--nx-accent-text);
+}
+.app .nx-candidate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.app .nx-candidate:last-child { border-bottom: 0; padding-bottom: 0; }
+.app .nx-candidate b { font-size: .9375rem; color: var(--text); }
+.app .nx-candidate small { display: block; margin-top: 2px; color: var(--muted); overflow-wrap: anywhere; font-size: .8125rem; }
+.app .nx-candidate-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.app .nx-candidate-actions .status-pill { width: auto; min-width: 0; min-height: 24px; padding: 4px 8px; }
+.app .nx-candidate-actions .btn { min-height: 44px; }
+.app .nx-candidate-board { margin-top: 14px; }
+.app .nx-candidate-board summary {
+  color: var(--text);
+  cursor: pointer;
+  font-weight: 750;
+  padding: 8px 0;
+  min-height: 44px;
+}
+.app .nx-source-preview {
+  margin: 0;
+  padding: 9px 12px;
+  border-inline-start: 2px solid var(--accent);
+  background: var(--soft);
+  color: var(--text);
+  font-size: .875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.app .nx-vacancy-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.app .nx-vacancy-form legend { color: var(--text); font-size: .9375rem; font-weight: 750; padding: 0 5px; }
+.app .nx-vacancy-form fieldset > label { margin-top: 10px; }
+.app .nx-vacancy-form .cc14-apply-grid { margin-top: 10px; }
+.app .nx-vacancy-form .cc14-question-row label:has(select) { min-width: 0; }
+.app .nx-vacancy-form .cc14-builder-head { gap: 6px; }
+.app .nx-vacancy-form .cc14-builder-head .btn { min-height: 44px; flex: none; }
+.app .nx-job-layout .cc14-pipeline-item { min-width: 0; }
+.app .nx-view .cc10-heading { margin-bottom: 10px; }
+
+@media (max-width: 850px) {
+  .app .ccu-task-item { grid-template-columns: 36px minmax(0, 1fr); gap: 5px 7px; padding-block: 9px; }
+  .app .ccu-task-main { padding-top: 0; min-width: 0; }
+  .app .nx-task-title { width: 100%; min-height: 44px; }
+  .app .nx-task-title > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .app .nx-task-chevron { display: inline-flex; flex: none; color: var(--muted); }
+  .app .nx-task-chevron .ico { width: 15px; height: 15px; }
+  .app .ccu-task-main .nx-task-title { min-height: 44px; }
+  .app .ccu-task-main .nx-task-meta { gap: 2px 6px; margin-top: 0; line-height: 1.35; }
+  .app .nx-task-meta span + span::before { margin-right: 6px; }
+  .app .ccu-task-item .nx-task-controls { grid-column: 2; padding: 0; }
+  .app .ccu-task-item .ccu-card-actions { display: none; }
+  .app .ccu-task-item.is-done .nx-task-title { color: var(--muted); }
+  .app .nx-task-date { margin-top: 4px; }
+  .app .nx-task-layout .ccu-work .card-head:has(.btn) { margin-bottom: 10px; }
+  .app .nx-task-layout .ccu-work .card-head [data-action=add-task] { display: none; }
+  .app .nx-shift-task .row-info { min-width: 0; }
+  .app .nx-shift-task .nx-task-title { align-items: center; min-height: 44px; }
+  .app .nx-shift-task .nx-task-title .nx-task-chevron { display: none; }
+  .app .cc90-myshift-main .nx-shift-task {
+    align-items: start;
+    grid-template-columns: 30px minmax(0, 1fr);
+    column-gap: 8px;
+    row-gap: 3px;
+  }
+  .app .cc90-myshift-main .nx-shift-task > .miniicon { margin-top: 7px; }
+  .app .cc90-myshift-main .nx-shift-task > .status-pill { grid-column: 2; justify-self: start; }
+  .app .cc90-myshift-main .ops-break .nx-break-action { min-height: 44px; padding-inline: 9px; }
+  .app .nx-route-metrics {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    grid-auto-rows: auto;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .app .nx-route-metrics > .metric {
+    display: grid;
+    grid-template: "label icon" auto "value icon" auto / minmax(0,1fr) auto;
+    gap: 4px 6px;
+    align-items: start;
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 10px 11px !important;
+    border-radius: 11px;
+  }
+  .app .nx-route-metrics > .metric label { grid-area: label; min-height: 0; margin: 0; padding: 0; max-width: none; font-size: .8125rem; }
+  .app .nx-route-metrics > .metric .num { grid-area: value; margin: 0; justify-self: start; font-size: 1.25rem; }
+  .app .nx-route-metrics > .metric .metric-icon { grid-area: icon; position: static; width: 26px; height: 26px; border-radius: 7px; }
+  .app .nx-route-metrics > .metric .metric-icon .ico { width: 14px; height: 14px; }
+  .app .nx-route-metrics > .metric small { display: none; }
+  .app .nx-view-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 5px;
+    margin: 0 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--paper);
+  }
+  .app .nx-view-controls .btn { flex: 1 1 auto; min-height: 44px; padding: 7px 9px; justify-content: center; border-color: transparent; box-shadow: none; background: transparent; white-space: nowrap; }
+  .app .nx-view-controls .btn[aria-pressed=true] {
+    background: color-mix(in srgb, var(--accent) 16%, var(--bg));
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+    color: var(--nx-accent-text);
+  }
+  .app .nx-view [data-nx-view-panel][data-active=false] { display: none; }
+  .app .nx-view .cc14-balanced { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .app .nx-view .cc14-balanced > .card { height: auto; }
+  .app .nx-view .card-head { margin-bottom: 11px; }
+  .app .nx-view .cc10-form { gap: 10px; }
+  .app .nx-view .cc10-field { font-size: .875rem; }
+  .app .nx-view .cc10-field :is(input,select,textarea) { font-size: 1rem; font-weight: 450; min-height: 44px; }
+  .app .nx-view .cc10-field textarea { min-height: 75px; }
+  .app .nx-view .cc10-formfoot { padding-top: 9px; margin: 0; }
+  .app .nx-view .cc10-formfoot .btn { min-height: 44px; }
+  .app .nx-view .cc10-field select {
+    appearance: none;
+    padding-right: 30px;
+    text-overflow: ellipsis;
+    background-image: linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+  }
+  .app .nx-view .cc10-field :is(input,textarea)::placeholder { color: var(--muted); opacity: 1; }
+  .app .nx-people-layout { grid-template-columns: minmax(0,1fr); }
+  .app .nx-people-layout > .nx-recruitment { order: -1; }
+  .app .nx-recruitment .card-head { margin-bottom: 8px; }
+  .app .nx-stage-filters { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .app .nx-stage-filters .btn { padding-inline: 6px; font-size: .75rem; }
+  .app .nx-candidate { grid-template-columns: minmax(0,1fr); }
+  .app .nx-candidate-actions { justify-content: space-between; }
+  .app .nx-vacancy-form .nx-pay-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .app .nx-vacancy-form .nx-pay-grid input { min-width: 0; }
+  .app .nx-job-layout .cc14-job-actions .btn { min-height: 44px; }
+}
+.app .nx-task-date time { white-space: nowrap; }
+.app .ccu-task-item.is-done .nx-priority { color: var(--muted); font-weight: 500; }
+@media (max-width: 850px) {
+  .app .nx-view[data-nx-view=operations] { display: flex; flex-direction: column; gap: 10px; }
+  .app .nx-view[data-nx-view=operations] .nx-view-controls { margin-bottom: 0; }
+  .app .nx-view[data-nx-view=operations] .nx-route-metrics { order: 1; margin: 0; }
+  .app .nx-view[data-nx-view=operations] .cc10-disclaimer { order: 2; }
+  .app .main:is([data-route="Connected Operations"],[data-route="Job Postings"],[data-route="My Work"],[data-route="People & HR"],[data-route="My Shift"]) .hero .eyebrow { display: none; }
+}
+@media (max-width: 850px) {
+  .app .nx-view[data-nx-view=operations] .nx-view-controls:has(> :nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+@media (max-width: 350px) {
+  .app .nx-stage-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+/* Nexus Mobile Density v5 — two-lane rows and equal-size semantic status chips. */
+@media (max-width:850px) {
+  .app {
+    --nx-status-width:104px;
+    --nx-status-height:30px;
+  }
+  /* One size for a semantic status everywhere, regardless of the label or tone. */
+  .app .pill.status-pill,
+  .app .item-row .pill.status-pill,
+  .app .task-row .pill.status-pill,
+  .app .ccu-task-tags .pill.status-pill,
+  .app .nx-candidate-actions .pill.status-pill,
+  .app :is(.cc90-myshift-main,.cc90-myshift-bottom) .pill.status-pill {
+    display:inline-flex !important;
+    justify-content:center;
+    align-items:center;
+    width:var(--nx-status-width) !important;
+    min-width:var(--nx-status-width) !important;
+    max-width:var(--nx-status-width) !important;
+    height:var(--nx-status-height) !important;
+    min-height:var(--nx-status-height) !important;
+    max-height:var(--nx-status-height) !important;
+    flex:0 0 var(--nx-status-width) !important;
+    padding:0 5px !important;
+    border-radius:8px !important;
+    font-size:11px !important;
+    font-weight:750;
+    line-height:1.15;
+    text-align:center;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+    overflow:hidden;
+    margin:0 !important;
+    box-sizing:border-box;
+  }
+  /* Task rows: checkbox + title/detail; on the right, one fixed status slot.
+     The secondary text is a single clipped line rather than additional stacked rows. */
+  .app .ccu-task-item {
+    display:grid !important;
+    grid-template-columns:28px minmax(0,1fr) var(--nx-status-width) !important;
+    grid-template-rows:auto !important;
+    gap:8px !important;
+    align-items:center !important;
+    padding:10px 0 !important;
+    min-height:0 !important;
+    width:100%;
+    min-width:0;
+  }
+  .app .ccu-task-item .ccu-task-check {grid-column:1;grid-row:1;align-self:center;min-height:44px;width:28px;}
+  .app .ccu-task-item .ccu-task-main {grid-column:2;grid-row:1;min-width:0;padding:0;}
+  .app .ccu-task-item .ccu-task-main .nx-task-title {display:flex;width:100%;min-width:0;min-height:44px;align-items:center;gap:2px;margin:0;padding:0;text-align:left;}
+  .app .ccu-task-item .nx-task-title>span:first-child {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;min-width:0;overflow-wrap:break-word;word-break:normal;line-height:1.25;}
+  .app .ccu-task-item .nx-task-chevron {display:none;}
+  .app .ccu-task-item .ccu-task-main>.nx-task-meta,
+  .app .ccu-task-item .ccu-task-main>.nx-task-date {display:none;}
+  .app .ccu-task-item .nx-task-mini {
+    display:flex;align-items:center;min-width:0;gap:5px;
+    margin:0;font-size:11px;line-height:1.35;color:var(--muted);
+    white-space:nowrap;overflow:hidden;
+  }
+  .app .ccu-task-item .nx-task-mini .nx-task-mini-project {flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  .app .ccu-task-item .nx-task-mini .nx-task-mini-due {flex:none;color:var(--muted);}
+  .app .ccu-task-item .nx-task-mini .nx-task-mini-due.overdue {color:#d93f69;font-weight:650;}
+  .app.dark .ccu-task-item .nx-task-mini .nx-task-mini-due.overdue {color:#ffafc1;}
+  .app .ccu-task-item .nx-task-mini .nx-task-mini-priority {flex:none;font-size:10px;font-weight:700;}
+  .app .ccu-task-item .nx-task-mini .nx-task-mini-priority.high {color:#dc6178;}
+  .app .ccu-task-item .nx-task-controls {
+    display:flex !important;grid-column:3 !important;grid-row:1 !important;
+    align-self:center;justify-content:flex-end;align-items:center;
+    padding:0 !important;margin:0 !important;min-width:0;
+  }
+  .app .ccu-task-item .nx-task-controls .ccu-task-tags {display:flex !important;margin:0;gap:0;flex:0 0 var(--nx-status-width);}
+  .app .ccu-task-item .nx-task-controls .nx-priority,
+  .app .ccu-task-item .nx-task-controls .ccu-card-actions {display:none !important;}
+  .app .ccu-task-item:is(:focus-within,:hover) {border-radius:8px;}
+  .app .ccu-task-item :is(.ccu-task-check,.nx-task-title):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  /* Shift: each task and each status occupies a fixed slot; never send the badge below. */
+  .app .cc90-myshift-main .nx-shift-task,
+  .app .cc90-myshift-bottom .item-row:has(>.pill.status-pill) {
+    display:grid !important;
+    grid-template-columns:28px minmax(0,1fr) var(--nx-status-width) !important;
+    grid-template-rows:auto !important;
+    align-items:center !important;
+    min-width:0;
+    min-height:48px;
+    gap:7px;
+    padding:9px 0;
+  }
+  .app .cc90-myshift-main .nx-shift-task .miniicon {grid-column:1;grid-row:1;align-self:center;margin:0;}
+  .app .cc90-myshift-main .nx-shift-task .row-info {grid-column:2;grid-row:1;min-width:0;}
+  .app .cc90-myshift-main .nx-shift-task .row-info .nx-task-title {min-height:30px;font-size:.875rem;line-height:1.3;}
+  .app .cc90-myshift-main .nx-shift-task .row-info .nx-task-title>span:first-child {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;}
+  .app .cc90-myshift-main .nx-shift-task .row-info>small,
+  .app .cc90-myshift-main .nx-shift-task .row-info>.nx-task-date {display:none;}
+  .app .cc90-myshift-main .nx-shift-task .nx-task-mini {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px;color:var(--muted);}
+  .app .cc90-myshift-main .nx-shift-task>.status-pill,
+  .app .cc90-myshift-bottom .item-row:has(>.pill.status-pill)>.pill.status-pill {grid-column:3 !important;grid-row:1 !important;align-self:center;justify-self:end !important;}
+  .app .cc90-myshift-bottom .item-row:has(>.pill.status-pill) .row-info {min-width:0;overflow:hidden;}
+  .app .cc90-myshift-bottom .item-row:has(>.pill.status-pill) .row-info :is(b,small) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  /* Recruiting: maintain two aligned columns; stage and action stay in a stable lane. */
+  .app .nx-stage-filters {display:flex !important;flex-wrap:nowrap;overflow-x:auto;max-width:100%;gap:7px;padding:3px 1px 8px;scroll-snap-type:x proximity;scrollbar-width:thin;}
+  .app .nx-stage-filters .btn {flex:0 0 auto;width:auto;min-width:88px;scroll-snap-align:start;}
+  .app .nx-candidate {display:grid !important;grid-template-columns:minmax(0,1fr) var(--nx-status-width) !important;grid-template-rows:auto !important;gap:8px !important;align-items:center;padding:11px 0 !important;}
+  .app .nx-candidate>div:first-child {grid-column:1;grid-row:1;min-width:0;}
+  .app .nx-candidate>div:first-child :is(b,small) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .app .nx-candidate>div:first-child small:last-of-type {display:none;}
+  .app .nx-candidate-actions {grid-column:2;grid-row:1;display:flex !important;flex-direction:column;align-items:stretch;justify-content:center;gap:5px;min-width:0;}
+  .app .nx-candidate-actions .btn {height:36px;min-height:36px;max-height:36px;padding:0 6px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  /* Other status-bearing lists follow same compact grid when an icon and status are present. */
+  .app .item-row:has(>.miniicon):has(>.pill.status-pill) {display:grid;grid-template-columns:28px minmax(0,1fr) var(--nx-status-width);gap:8px;align-items:center;}
+  .app .item-row:has(>.miniicon):has(>.pill.status-pill)>.row-info {min-width:0;}
+  .app .item-row:has(>.miniicon):has(>.pill.status-pill)>.pill.status-pill {justify-self:end;margin:0;}
+  .app .item-row:has(>.miniicon):has(>.pill.status-pill)>.row-info small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  /* No unnecessary line wrap in vacancy rows or workflow tables. */
+  .app .cc14-pipeline-item {min-width:0;gap:8px;}
+  .app .cc14-pipeline-item>.cc14-job-actions {gap:6px;}
+  .app .cc14-pipeline-item>.cc14-job-actions .btn {font-size:11px;min-height:40px;white-space:nowrap;}
+}
+@media (max-width:390px) {
+  .app {--nx-status-width:94px;}
+  .app .ccu-task-item .nx-task-mini-project {display:none;}
+  .app .ccu-task-item .nx-task-mini {justify-content:flex-start;}
+  .app .nx-candidate-actions .btn {font-size:10px;}
+}
+@media (max-width:350px) {
+  .app .ccu-task-item {grid-template-columns:24px minmax(0,1fr) var(--nx-status-width) !important;gap:6px !important;}
+  .app .ccu-task-item .ccu-task-check {width:24px;}
+  .app .ccu-task-main .nx-task-title {font-size:.84rem !important;}
+  .app .pill.status-pill {font-size:10px !important;}
+}
+/* Keep desktop/tablet forms unchanged. The compact supporting text is only needed on phones. */
+@media (min-width:851px) {.app .nx-task-mini {display:none !important;}}
+
+/* Accessible compact recruiter actions: the next stage stays named even on a narrow phone. */
+.app .nx-candidate-action-short{display:none}
+@media(max-width:850px){
+ .app .nx-candidate-actions .btn{min-height:44px;height:44px;max-height:none;font-size:11px;padding:0 4px;}
+ .app .nx-candidate-actions .btn .nx-candidate-action-full{display:none}
+ .app .nx-candidate-actions .btn .nx-candidate-action-short{display:inline}
+}

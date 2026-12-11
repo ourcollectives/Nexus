@@ -1,0 +1,1 @@
+window.COLLECTIVE_CONFIG=Object.freeze(Object.assign({supabaseUrl:'',supabasePublishableKey:''},window.NEXUS_CONFIG||{}));

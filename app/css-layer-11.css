@@ -1,0 +1,160 @@
+
+/* Nexus UI refinement 2026-11-23. One semantic scale for forms, statuses, and task actions. */
+.app { --nx-pill-width: 112px; --nx-pill-height: 32px; }
+
+/* Connected Operations: content-driven cards instead of equal-height empty boxes. */
+.app .nx-view[data-nx-view="operations"] .cc14-balanced {
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  align-items: start;
+  gap: 16px;
+}
+.app .nx-view[data-nx-view="operations"] .cc14-balanced > .cc10-panel {
+  height: auto;
+  min-height: 0;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(16px, 1.5vw, 22px);
+}
+.app .nx-view[data-nx-view="operations"] .cc14-balanced > .cc10-panel > .cc10-form { flex: 0 0 auto; }
+.app .nx-view[data-nx-view="operations"] .cc14-balanced > .cc10-panel[data-nx-view-panel="deliveries"] {
+  grid-column: 1 / -1;
+}
+.app .nx-view[data-nx-view="operations"] form[data-cc10="delivery"] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 12px;
+  align-items: end;
+}
+.app .nx-view[data-nx-view="operations"] form[data-cc10="delivery"] .cc10-formfoot {grid-column: 1 / -1;}
+.app .nx-view[data-nx-view="operations"] .cc10-panel .card-head { margin-bottom: 16px; }
+.app .nx-view[data-nx-view="operations"] .cc10-panel .card-head h2 { font-size: 17px; line-height: 1.3; letter-spacing: -.02em; }
+.app .nx-view[data-nx-view="operations"] .cc10-panel .card-sub { font-size: 13px; line-height: 1.5; }
+.app .nx-view[data-nx-view="operations"] .cc10-field { gap: 7px; font-size: 13px; line-height: 1.4; }
+.app .nx-view[data-nx-view="operations"] .cc10-field :is(input, select, textarea) { min-width: 0; min-height: 44px; font-size: 14px; line-height: 1.45; }
+.app .nx-view[data-nx-view="operations"] .cc10-field textarea { min-height: 104px; resize: vertical; }
+.app .nx-view[data-nx-view="operations"] .cc10-formfoot { margin-top: 2px; padding-top: 14px; }
+.app .nx-view[data-nx-view="operations"] .cc10-formfoot .btn { min-height: 42px; }
+.app .nx-view[data-nx-view="operations"] .cc10-items { margin-top: 0; }
+.app .nx-view[data-nx-view="operations"] .cc10-panel .empty {
+  min-height: 90px;
+  padding: 24px 14px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Tasks: fixed semantic badges and one aligned control line. */
+.app .ccu-task-item { min-width:0; }
+.app .ccu-task-main {min-width:0;overflow-wrap:break-word;}
+.app .nx-task-controls {min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:10px;}
+.app .ccu-task-item .ccu-task-tags { display:flex;align-items:center;justify-content:flex-start;gap:7px;flex-wrap:nowrap;margin:0;min-width:0; }
+.app .ccu-task-item .ccu-task-tags .pill,
+.app .ccu-task-item .nx-priority {
+  box-sizing:border-box;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  border-radius:9px;
+  font-size:12px;
+  line-height:1.1;
+  font-weight:700;
+  height:var(--nx-pill-height);
+  min-height:var(--nx-pill-height);
+  white-space:nowrap;
+  padding:0 9px;
+}
+.app .ccu-task-item .ccu-task-tags .pill {flex:0 0 var(--nx-pill-width);width:var(--nx-pill-width);}
+.app .ccu-task-item .nx-priority { flex:0 0 76px; width:76px; border:1px solid var(--line);background:var(--soft);color:var(--muted); }
+.app .ccu-task-item .nx-priority-high {border-color:#f2bec8;background:#fff0f3;color:#a6314c;}
+.app .ccu-task-item .nx-priority-medium {border-color:#f0d9a0;background:#fff6e0;color:#946119;}
+.app .ccu-task-item .nx-priority-low {border-color:#b9ddc7;background:#eaf8ee;color:#23704a;}
+.app.dark .ccu-task-item .nx-priority-high {border-color:#8e485e;background:#482536;color:#ffb5c7;}
+.app.dark .ccu-task-item .nx-priority-medium {border-color:#886a38;background:#453722;color:#fbd795;}
+.app.dark .ccu-task-item .nx-priority-low {border-color:#366c55;background:#173b32;color:#95e6be;}
+.app .ccu-task-item .ccu-card-actions {display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin:0;}
+.app .ccu-task-item .ccu-card-actions .btn {min-height:36px;min-width:40px;white-space:nowrap;}
+
+/* Shift calendar: one uncluttered status lane; Collective resides with shift metadata. */
+.app .shift-calendar-row {
+  display:grid;
+  grid-template-columns: 40px minmax(0,1fr) var(--nx-pill-width);
+  align-items:center;
+  gap:12px;
+  padding:14px 0;
+  min-width:0;
+  width:100%;
+}
+.app .shift-calendar-row .miniicon {width:40px;height:40px;}
+.app .shift-calendar-row .row-info {min-width:0;overflow:hidden;}
+.app .shift-calendar-row .row-info b {font-size:14px;line-height:1.35;overflow-wrap:anywhere;}
+.app .shift-calendar-row .row-info small {font-size:12px;line-height:1.5;margin-top:3px;overflow-wrap:anywhere;}
+.app .shift-calendar-row .nx-shift-workspace {margin-top:6px;min-width:0;}
+.app .shift-calendar-row .nx-shift-workspace .collection-brand {font-size:11px;line-height:1.2;white-space:normal;max-width:100%;}
+.app .shift-calendar-row .shift-row-tags {grid-column:3;display:flex;flex-direction:row;align-items:center;justify-content:flex-end;min-width:0;gap:0;}
+.app .shift-calendar-row .shift-row-tags .pill {width:var(--nx-pill-width);min-width:var(--nx-pill-width);max-width:none;height:var(--nx-pill-height);min-height:var(--nx-pill-height);padding:0 8px;font-size:12px;line-height:1.2;display:inline-flex;align-items:center;justify-content:center;text-align:center;}
+
+@media (max-width: 1100px) {
+  .app .nx-view[data-nx-view="operations"] .cc14-balanced {grid-template-columns:minmax(0,1fr);}
+  .app .nx-view[data-nx-view="operations"] .cc14-balanced > .cc10-panel[data-nx-view-panel="deliveries"] {grid-column:auto;}
+  .app .nx-view[data-nx-view="operations"] form[data-cc10="delivery"] {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .app .nx-view[data-nx-view="operations"] form[data-cc10="delivery"] .cc10-formfoot {grid-column:1/-1;}
+}
+@media (max-width: 850px) {
+  .app {--nx-pill-width:104px;--nx-pill-height:32px;}
+  .app .ccu-task-item {display:grid;grid-template-columns:24px minmax(0,1fr);align-items:start;column-gap:10px;row-gap:9px;}
+  .app .ccu-task-item > .ccu-task-check {grid-column:1;grid-row:1;align-self:start;}
+  .app .ccu-task-item > .ccu-task-main {grid-column:2;grid-row:1;}
+  .app .ccu-task-item > .nx-task-controls {grid-column:2;grid-row:2;justify-content:space-between;align-items:center;gap:7px;min-width:0;}
+  .app .ccu-task-item .ccu-card-actions {flex:0 0 auto;}
+  .app .ccu-task-item .ccu-card-actions .btn {min-height:34px;min-width:36px;padding:6px 9px;}
+  .app .ccu-task-item .ccu-task-tags .pill,.app .ccu-task-item .nx-priority {font-size:11.5px;}
+  .app .ccu-task-item .nx-priority {flex-basis:64px;width:64px;}
+  .app .nx-view[data-nx-view="operations"] .cc14-balanced {grid-template-columns:minmax(0,1fr);gap:12px;}
+  .app .nx-view[data-nx-view="operations"] .cc14-balanced > .cc10-panel {height:auto;}
+  .app .nx-view[data-nx-view="operations"] form[data-cc10="delivery"] {grid-template-columns:minmax(0,1fr);}
+  .app .nx-view[data-nx-view="operations"] form[data-cc10="delivery"] .cc10-formfoot {grid-column:auto;}
+  .app .nx-view[data-nx-view="operations"] .cc10-field :is(input,select,textarea) {font-size:16px;}
+}
+@media (max-width: 390px) {
+ .app {--nx-pill-width:86px;--nx-pill-height:30px;}
+ .app .ccu-task-item {grid-template-columns:22px minmax(0,1fr);gap:8px 8px;}
+ .app .ccu-task-item > .nx-task-controls {gap:4px;}
+ .app .ccu-task-item .ccu-task-tags {gap:4px;}
+ .app .ccu-task-item .nx-priority {width:54px;flex-basis:54px;padding:0 3px;font-size:11px;}
+ .app .ccu-task-item .ccu-task-tags .pill {padding:0 4px;font-size:11px;}
+ .app .ccu-task-item .ccu-card-actions {gap:4px;}
+ .app .ccu-task-item .ccu-card-actions .btn {min-width:32px;padding:5px 6px;font-size:11px;}
+ .app .shift-calendar-row {grid-template-columns:34px minmax(0,1fr) var(--nx-pill-width);gap:8px;}
+ .app .shift-calendar-row .miniicon {width:34px;height:34px;}
+ .app .shift-calendar-row .row-info b {font-size:13px;}
+ .app .shift-calendar-row .row-info small {font-size:11px;}
+ .app .shift-calendar-row .shift-row-tags .pill {font-size:11px;}
+}
+
+
+/* Desktop operations layout: independently stacked columns, no half-empty grid rows. */
+.app .nx-view[data-nx-view="operations"] .nx-ops-masonry {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:16px}
+.app .nx-view[data-nx-view="operations"] .nx-ops-masonry > .nx-ops-column {display:flex;flex-direction:column;align-items:stretch;gap:16px;min-width:0}
+.app .nx-view[data-nx-view="operations"] .nx-ops-masonry > .nx-ops-column > .cc10-panel {height:auto;min-height:0;align-self:stretch;flex:none;padding:clamp(16px,1.5vw,22px)}
+.app .nx-view[data-nx-view="operations"] .nx-ops-masonry > .cc10-panel[data-nx-view-panel="deliveries"] {grid-column:1 / -1}
+@media(max-width:1100px){.app .nx-view[data-nx-view="operations"] .nx-ops-masonry {grid-template-columns:minmax(0,1fr)}}
+@media(max-width:850px){
+  .app .nx-view[data-nx-view="operations"] .nx-ops-masonry > .nx-ops-column {gap:12px}
+  .app .nx-view[data-nx-view="operations"] .nx-ops-masonry > .nx-ops-column:not(:has(> .cc10-panel[data-active="true"])) {display:none}
+}
+
+/* Put Orbit's entry point in the persistent header, not above forms or task actions. */
+.app .topbar .nx-mobile-orbit { display:grid !important; place-items:center; flex:0 0 38px; width:38px; height:38px; }
+.app .orbit-float:not(:has(.orbit-chief)) { display:none !important; }
+@media(max-width:700px){ .app .topbar .nx-mobile-orbit { width:42px; height:42px; flex-basis:42px; } }
+
+/* Mobile views show only the active workflow, even with grouped desktop columns. */
+@media(max-width:850px){
+  .app .nx-view[data-nx-view="operations"] .nx-ops-masonry .cc10-panel[data-active="false"] {display:none !important;}
+}

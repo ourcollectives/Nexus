@@ -1,0 +1,72 @@
+/* NEXUS v11.4.1 — global form controls and artifact-free logo (24 Nov 2026)
+ * Added after the existing design system; preserves native validation,
+ * existing form submit handlers, theme tokens, and compact status rows.
+ */
+.app {
+  --nx-field-value-size: 15px;
+  --nx-field-label-size: 14px;
+  --nx-field-line-height: 1.4;
+  --nx-field-height: 44px;
+  --nx-field-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23AEB9D0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+/* Control labels and help text use the reading scale instead of tiny legacy text. */
+.app :is(.field,.cc10-field,.cc14-field,.v8-form-grid>label,.ccu-select,.cc13-field),
+.app label:has(> :is(input,select,textarea)),
+.app label:has(> div > :is(input,select,textarea)) {
+  font-family:var(--nx-type-family,Inter,system-ui,sans-serif);
+  font-size:var(--nx-field-label-size) !important;
+  font-weight:650;
+  line-height:var(--nx-field-line-height) !important;
+  letter-spacing:0;
+}
+.app :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='hidden']),select,textarea) {
+  font-family:var(--nx-type-family,Inter,system-ui,sans-serif) !important;
+  font-size:var(--nx-field-value-size) !important;
+  font-weight:500;
+  line-height:var(--nx-field-line-height) !important;
+  letter-spacing:normal !important;
+  min-height:var(--nx-field-height);
+  max-width:100%;
+  vertical-align:middle;
+  box-sizing:border-box;
+}
+.app :is(input,textarea)::placeholder { font-size:inherit; font-weight:450; }
+/* Single aligned chevron: native OS arrows and prior background rules
+ * no longer compete for space or render off-center. */
+.app select:not([multiple]):not([size]) {
+  -webkit-appearance:none !important;
+  appearance:none !important;
+  background-image:var(--nx-field-chevron) !important;
+  background-repeat:no-repeat !important;
+  background-size:16px 16px !important;
+  background-position:right 14px center !important;
+  padding-right:44px !important;
+  min-height:var(--nx-field-height);
+  text-overflow:ellipsis;
+  text-align:left;
+  text-align-last:left;
+  cursor:pointer;
+}
+.app select:disabled {cursor:not-allowed; opacity:.7;}
+/* Native date picker controls retain their calendar affordance. */
+.app input[type='date'],.app input[type='datetime-local'],.app input[type='time'] {
+  min-width:0;
+  padding-right:12px;
+  color-scheme:dark;
+}
+.app:not(.dark) input[type='date'],
+.app:not(.dark) input[type='datetime-local'],
+.app:not(.dark) input[type='time'] {color-scheme:light;}
+.app input::-webkit-date-and-time-value {text-align:left;min-height:1.4em;}
+.app input::-webkit-calendar-picker-indicator {margin-inline-start:6px;cursor:pointer;}
+@media (max-width:850px){
+ .app { --nx-field-label-size:15px; --nx-field-value-size:16px; --nx-field-height:46px; }
+ .app select:not([multiple]):not([size]) {background-position:right 14px center !important; padding-right:44px !important;}
+}
+@media(max-width:360px){
+ .app {--nx-field-label-size:14px;--nx-field-value-size:16px;}
+ .app select:not([multiple]):not([size]) {background-position:right 12px center !important;padding-right:40px !important;}
+}
+@media(prefers-contrast:more){
+ .app select:not([multiple]):not([size]){background-size:18px 18px !important;}
+}

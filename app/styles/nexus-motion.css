@@ -1,0 +1,33 @@
+/* Nexus Motion System v4 · scoped, composable, no geometry changes */
+:root { --nx-motion-quick:180ms; --nx-motion-page:260ms; --nx-motion-collective:340ms; --nx-motion-ease:cubic-bezier(.22,1,.36,1); }
+/* One content snapshot. Keep the bottom dock and header controls visually stable. */
+@media (prefers-reduced-motion: no-preference) {
+  .app #cc-content { view-transition-name:nexus-screen !important; }
+  .app .mobile-bottom.nx-center-dock { view-transition-name:nexus-dock !important; }
+  @keyframes nx-focus-old { to { opacity:0; filter:blur(2px); transform:translate3d(-3px,0,0); } }
+  @keyframes nx-focus-new { from { opacity:0; filter:blur(5px); transform:translate3d(0,7px,0); } to { opacity:1; filter:blur(0); transform:none; } }
+  @keyframes nx-depth-old { to { opacity:0; filter:blur(3px); transform:scale(.987); } }
+  @keyframes nx-depth-new { from { opacity:0; filter:blur(5px); transform:scale(1.015); } to {opacity:1;filter:blur(0);transform:scale(1)} }
+  @keyframes nx-direction-old { to { opacity:0;filter:blur(1px);transform:translate3d(-9px,0,0); } }
+  @keyframes nx-direction-new { from { opacity:0;filter:blur(3px);transform:translate3d(9px,0,0); } to {opacity:1;filter:blur(0);transform:none;} }
+  @keyframes nx-orbit-in { from {opacity:0;clip-path:circle(0% at 92% 2%);transform:scale(.98);} to {opacity:1;clip-path:circle(150% at 92% 2%);transform:none;} }
+  ::view-transition-old(root),::view-transition-new(root),
+  ::view-transition-old(cc-workspace-main),::view-transition-new(cc-workspace-main) { animation:none !important; }
+  ::view-transition-old(nexus-dock),::view-transition-new(nexus-dock) { animation:none!important; }
+  :root[data-nx-transition="page"]::view-transition-old(nexus-screen) { animation:nx-focus-old 130ms ease-in both !important; }
+  :root[data-nx-transition="page"]::view-transition-new(nexus-screen) { animation:nx-focus-new var(--nx-motion-page) var(--nx-motion-ease) both!important; }
+  :root[data-nx-transition="collective"]::view-transition-old(nexus-screen) { animation:nx-depth-old 170ms ease-in both!important; }
+  :root[data-nx-transition="collective"]::view-transition-new(nexus-screen) { animation:nx-depth-new var(--nx-motion-collective) var(--nx-motion-ease) both!important; }
+  :root[data-nx-transition="detail"]::view-transition-old(nexus-screen) { animation:nx-direction-old 115ms ease-in both!important; }
+  :root[data-nx-transition="detail"]::view-transition-new(nexus-screen) { animation:nx-direction-new 250ms var(--nx-motion-ease) both!important; }
+  .app .orbit-chief:not([hidden]) { transform-origin:90% 0; animation:nx-orbit-in 320ms var(--nx-motion-ease) both; }
+  .app :is(.modal-backdrop .modal, .cc84-drawer[role="dialog"]) { animation:nx-focus-new 245ms var(--nx-motion-ease) both; }
+  .app .nx-focus-fallback { animation:nx-focus-new 260ms var(--nx-motion-ease) both; }
+  .app .nx-depth-fallback { animation:nx-depth-new 340ms var(--nx-motion-ease) both; }
+  .app .nx-direction-fallback { animation:nx-direction-new 250ms var(--nx-motion-ease) both; }
+}
+@media(prefers-reduced-motion:reduce){
+  :root, .app #cc-content, .app .orbit-chief, .app .nx-focus-fallback, .app .nx-depth-fallback, .app .nx-direction-fallback {animation:none!important;transition-duration:0ms!important;}
+  ::view-transition-old(nexus-screen),::view-transition-new(nexus-screen){animation:none!important;}
+}
+:root[data-at-static="true"] .app :is(.orbit-chief,.modal-backdrop .modal,.cc84-drawer,.nx-focus-fallback,.nx-depth-fallback,.nx-direction-fallback) {animation:none!important;transition:none!important;}

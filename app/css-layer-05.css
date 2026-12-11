@@ -1,0 +1,80 @@
+
+/* v11.4: consistent cards, job applications and full messaging composer */
+.app .cc14-balanced{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+.app .cc14-balanced>.card,.app .cc14-balanced>.cc10-panel{min-width:0;height:100%;display:flex;flex-direction:column;align-self:stretch}
+.app .cc14-balanced>.card>form,.app .cc14-balanced>.cc10-panel>form{flex:1}
+.app .cc14-span{grid-column:1/-1}
+.app .cc14-lead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.app .cc14-panel-callout{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line);background:var(--soft);padding:12px;border-radius:12px;font-size:12px;line-height:1.6;color:var(--muted);margin-top:13px}
+.app .cc14-panel-callout .ico{width:18px;height:18px;flex:none;color:var(--accent-label)}
+.app .cc14-builder-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
+.app .cc14-builder-head h3{margin:0;font-size:14px}
+.app .cc14-builder-head small{color:var(--muted);font-size:11px}
+.app .cc14-question-list{display:grid;gap:10px}
+.app .cc14-question-row{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);display:grid;gap:10px}
+.app .cc14-question-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.app .cc14-question-top strong{font-size:12px}
+.app .cc14-question-row label{display:grid;gap:5px;min-width:0;font-size:11px;font-weight:700;color:var(--text)}
+.app .cc14-question-row input:not([type=checkbox]),.app .cc14-question-row select{width:100%;height:42px;border:1px solid var(--line);border-radius:9px;padding:0 11px;background:var(--paper);color:var(--text);font-size:12px}
+.app .cc14-question-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.app .cc14-inline-check{display:flex!important;flex-direction:row;align-items:center;gap:8px}
+.app .cc14-inline-check input{width:16px;height:16px;accent-color:var(--accent)}
+.app .cc14-help{font-size:11px;color:var(--muted);line-height:1.6;margin:6px 0 0}
+.app .cc14-job-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.app .cc14-applicant-stat{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted)}
+.app .cc14-applicant-modal{width:min(760px,calc(100vw - 24px));max-height:min(90vh,930px);overflow:auto}
+.app .cc14-applicant-modal header{position:sticky;top:0;background:var(--paper);z-index:2}
+.app .cc14-apply-intro{background:var(--soft);border:1px solid var(--line);padding:14px;border-radius:11px;font-size:12px;color:var(--muted);line-height:1.6}
+.app .cc14-apply-intro h3{color:var(--text);font-size:15px;margin:0 0 4px}
+.app .cc14-apply-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.app .cc14-apply-grid label,.app .cc14-apply-form>label,.app .cc14-answer{display:grid;gap:6px;font-weight:750;font-size:12px;color:var(--text);min-width:0}
+.app .cc14-apply-form{display:grid;gap:15px}
+.app .cc14-apply-form input:not([type=checkbox]):not([type=radio]),.app .cc14-apply-form textarea,.app .cc14-apply-form select{width:100%;border:1px solid var(--line);background:var(--paper);color:var(--text);border-radius:9px;min-height:44px;padding:10px 12px;font-size:12px}
+.app .cc14-apply-form textarea{min-height:105px;resize:vertical}
+.app .cc14-apply-form input[type=file]{padding:10px;background:var(--soft);max-width:100%}
+.app .cc14-apply-form fieldset{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:12px}
+.app .cc14-apply-form legend{font-size:12px;font-weight:800;padding:0 6px}
+.app .cc14-cover-options{display:flex;gap:14px;flex-wrap:wrap}
+.app .cc14-cover-options label{display:flex;gap:7px;align-items:center;font-size:12px;font-weight:600}
+.app .cc14-apply-note{border-radius:10px;border:1px solid var(--line);background:var(--soft);padding:12px;font-size:11px;line-height:1.6;color:var(--muted)}
+.app .cc14-apply-form footer{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:8px;background:var(--paper);padding-top:12px;border-top:1px solid var(--line);z-index:1}
+.app .cc14-portfolio-fields{display:grid;gap:10px}
+.app .cc14-portfolio-fields input{width:100%}
+.app .cc14-pipeline{display:grid;gap:9px}
+.app .cc14-pipeline-item{padding:12px;border-radius:12px;background:var(--soft);border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.app .cc14-pipeline-item div{min-width:0;display:grid;gap:4px}
+.app .cc14-pipeline-item>.cc14-job-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:7px}
+.app .cc14-pipeline-item strong{font-size:12px;overflow-wrap:anywhere}
+.app .cc14-pipeline-item small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.app .cc14-empty{padding:24px 18px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:12px}
+.app .cc14-message-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.app .cc14-tool{border:1px solid var(--line);background:var(--paper);color:var(--text);border-radius:9px;min-height:36px;padding:7px 10px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:11px;font-weight:750;cursor:pointer}
+.app .cc14-tool:hover{background:var(--soft)}
+.app .cc14-tool .ico{width:15px;height:15px}
+.app .cc14-hidden-file{width:1px;height:1px;opacity:0;position:absolute;overflow:hidden}
+.app .cc14-attachchips{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px}
+.app .cc14-attachchip{display:flex;align-items:center;gap:7px;border-radius:9px;background:var(--soft);border:1px solid var(--line);padding:7px 9px;font-size:11px;color:var(--text)}
+.app .cc14-attachchip .ico{width:15px;height:15px}
+.app .cc14-attachchip button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px}
+.app .cc14-mention-menu{display:grid;gap:3px;border:1px solid var(--line);border-radius:10px;background:var(--paper);box-shadow:0 12px 30px #10204422;position:absolute;z-index:10;left:15px;bottom:calc(100% - 15px);width:min(380px,calc(100% - 30px));max-height:180px;overflow-y:auto;padding:5px}
+.app .cc91-composer{position:relative}
+.app .cc14-mention-menu[hidden]{display:none}
+.app .cc14-mention-option{border:0;border-radius:8px;background:transparent;color:var(--text);width:100%;text-align:left;display:flex;align-items:center;gap:10px;padding:9px;cursor:pointer}
+.app .cc14-mention-option:hover{background:var(--soft)}
+.app .cc14-mention-option span{display:grid;gap:2px}
+.app .cc14-mention-option strong{font-size:12px}
+.app .cc14-mention-option small{font-size:10px;color:var(--muted)}
+.app .cc14-mention{color:var(--accent-label);font-weight:850;background:var(--accent-tint);border-radius:4px;padding:1px 3px}
+.app .cc14-message-link{color:var(--accent-label);font-weight:700;text-decoration:underline;overflow-wrap:anywhere}
+.app .cc14-message-doc{display:flex;align-items:center;gap:9px;margin-top:10px;background:var(--soft);padding:10px;border:1px solid var(--line);border-radius:10px;font-size:11px}
+.app .cc14-message-doc .ico{width:18px;height:18px;flex:none}
+.app .cc14-message-doc small{display:block;color:var(--muted);margin-top:2px}
+.app .cc14-message-geo{margin-top:8px;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:11px}
+.app .cc14-message-geo a{color:var(--accent-label);text-decoration:underline}
+.app .cc14-notice{display:flex;align-items:flex-start;gap:9px;border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:10px;font-size:10px;color:var(--muted);line-height:1.5}
+.app .cc14-geo-modal{width:min(530px,calc(100vw - 24px))}
+.app .cc14-geo-modal form{display:grid;gap:12px}
+.app .cc14-geo-modal label{display:grid;gap:6px;font-size:12px;font-weight:750}
+.app .cc14-geo-modal input{width:100%;min-height:43px;background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:9px 12px;color:var(--text)}
+@media(max-width:780px){.app .cc14-balanced{grid-template-columns:minmax(0,1fr)}.app .cc14-span{grid-column:auto}}
+@media(max-width:580px){.app .cc14-apply-grid,.app .cc14-question-grid{grid-template-columns:minmax(0,1fr)}.app .cc14-message-toolbar{gap:4px}.app .cc14-tool{padding:7px 8px;font-size:10px}.app .cc14-lead{flex-direction:column}.app .cc14-job-actions{justify-content:flex-start}}

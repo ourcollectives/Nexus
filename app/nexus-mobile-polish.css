@@ -1,0 +1,124 @@
+/* Nexus Mobile Precision Pass — 2026-11-24
+   Balanced single-line hierarchy, compact actionable cards, aligned five-tab dock.
+   Works across All / Job / Code / Creative theme tokens. */
+.nx-greeting-mobile,.nx-quick-mobile,.nx-focus-short {display:none;}
+@media(max-width:850px){
+  /* One coherent mobile shell: scroll only the content; keep dock in its own row. */
+  #app>.app{--nx-mobile-dock-height:calc(77px + env(safe-area-inset-bottom));}
+  .app>.main{padding-bottom:14px!important;scroll-padding-bottom:22px;}
+  .app .topbar{height:64px!important;min-height:64px;gap:8px;border-color:color-mix(in srgb,var(--line) 80%,transparent);}
+  .app .topbar .circlebtn{height:40px;width:40px;min-width:40px;border-radius:13px;}
+  .app .topbar .circlebtn .ico{width:19px;height:19px;}
+  .app .mobile-current{font-size:17px!important;font-weight:760;letter-spacing:-.025em;}
+  .app .nx-mobile-workspace{min-height:44px!important;height:44px;margin:9px 0!important;border-radius:13px;gap:10px;padding-inline:13px;}
+  .app .nx-mobile-workspace select{min-height:42px!important;height:42px;font-size:14px!important;}
+  .app .nx-mobile-workspace>span{font-size:12px;}
+  .app .main .pwa-status-row{margin:6px 0 10px!important;min-height:24px;}
+  .app .pwa-status-row .pill,.app .pwa-status-row .connection-pill{font-size:11px!important;}
+
+  /* Overview greeting no longer consumes three oversized text rows. */
+  .app .hero:has(.nx-greeting-mobile){display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 13px!important;}
+  .app .hero:has(.nx-greeting-mobile)>div:first-child{flex:1;min-width:0;}
+  .app .hero:has(.nx-greeting-mobile) .eyebrow{display:none;}
+  .app .hero:has(.nx-greeting-mobile) h1{font-size:clamp(23px,5.9vw,28px)!important;line-height:1.16!important;letter-spacing:-.045em!important;margin:0 0 4px!important;overflow-wrap:normal;}
+  .app .hero:has(.nx-greeting-mobile) p{font-size:12.5px!important;line-height:1.38!important;color:var(--muted);margin:0;max-width:25ch;}
+  .nx-greeting-desktop,.nx-quick-desktop{display:none;}
+  .nx-greeting-mobile,.nx-quick-mobile,.nx-focus-short{display:inline;}
+  .app .hero:has(.nx-greeting-mobile) .actions{flex:0 0 auto;gap:6px;flex-wrap:nowrap;align-self:center;}
+  .app .hero:has(.nx-greeting-mobile) .actions button{min-height:42px!important;height:42px;border-radius:13px;gap:5px;font-size:12px!important;padding:8px 12px!important;white-space:nowrap;}
+  .app .hero:has(.nx-greeting-mobile) .actions button[data-go="Reports"]{width:42px;min-width:42px;padding:0!important;font-size:0!important;}
+  .app .hero:has(.nx-greeting-mobile) .actions button[data-go="Reports"] .ico{width:19px;height:19px;}
+  .app .hero:has(.nx-greeting-mobile) .actions button[data-action="quick-create"] .ico{width:17px;height:17px;}
+
+  /* Compact priority: a clear single action, no large empty gradient panel. */
+  .app .ccm-focus{padding:12px 14px!important;margin:0 0 13px!important;border-radius:17px!important;min-height:0!important;}
+  .app .ccm-focus .ccm-focus-kicker{font-size:10px;letter-spacing:.085em;line-height:1.1;color:color-mix(in srgb,var(--text) 72%,var(--muted));gap:6px;}
+  .app .ccm-focus .ccm-focus-kicker .ico{width:14px;height:14px;}
+  .app .ccm-focus .ccm-focus-body{display:flex!important;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;margin-top:7px;}
+  .app .ccm-focus .ccm-focus-copy{flex:1 1 0;min-width:0;}
+  .app .ccm-focus .ccm-focus-copy strong{font-size:clamp(15px,3.8vw,17px);font-weight:760;line-height:1.24;letter-spacing:-.027em;}
+  .app .ccm-focus .ccm-focus-copy p{display:none!important;}
+  .app .ccm-focus .ccm-focus-action{flex:0 0 auto;width:auto!important;min-width:84px!important;min-height:39px!important;height:39px;padding:7px 10px!important;border-radius:11px!important;font-size:12px!important;display:inline-flex;gap:5px;justify-content:center;}
+  .app .ccm-focus .ccm-focus-action .ico{width:15px;height:15px;}
+  .nx-focus-long{display:none;}
+
+  /* Dense metric cards: two rows max per card, with equal height and no redundant captions. */
+  .app .main:has(.nx-greeting-mobile) .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:14px;}
+  .app .main:has(.nx-greeting-mobile) .metric{display:grid;grid-template-columns:minmax(0,1fr) 33px;grid-template-rows:auto auto;align-content:center;align-items:center;gap:4px 6px;min-height:90px!important;height:90px;padding:11px 12px!important;border-radius:16px;overflow:hidden;}
+  .app .main:has(.nx-greeting-mobile) .metric label{display:block;grid-column:1;grid-row:1;margin:0!important;min-height:0!important;padding:0!important;line-height:1.22!important;font-size:12px!important;font-weight:650;white-space:normal;}
+  .app .main:has(.nx-greeting-mobile) .metric strong{grid-column:1;grid-row:2;font-size:clamp(22px,5.5vw,27px)!important;line-height:1!important;letter-spacing:-.045em;}
+  .app .main:has(.nx-greeting-mobile) .metric .metric-icon{position:static!important;grid-column:2;grid-row:1 / 3;width:33px;height:33px;align-self:center;justify-self:end;border-radius:11px;}
+  .app .main:has(.nx-greeting-mobile) .metric .metric-icon .ico{width:17px;height:17px;}
+  .app .main:has(.nx-greeting-mobile) .metric small{display:none!important;}
+
+  /* Equal label baselines for all 5 tabs; Home icon remains special but does not protrude. */
+  .app .mobile-bottom.nx-center-dock{
+    --nx-dock-height:68px!important;
+    position:relative!important;inset:auto!important;
+    display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));
+    align-items:center!important;column-gap:2px;
+    flex:0 0 68px;min-height:68px!important;height:68px!important;
+    padding:4px 5px!important;margin:4px max(10px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important;
+    border-radius:25px!important;
+    background:color-mix(in srgb,var(--paper) 94%,transparent)!important;
+    border:1px solid color-mix(in srgb,var(--accent) 24%,var(--line))!important;
+    box-shadow:0 10px 28px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.06)!important;
+    -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+    isolation:isolate;overflow:visible;
+  }
+  .app.dark .mobile-bottom.nx-center-dock{background:rgba(17,21,43,.96)!important;box-shadow:0 12px 26px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.065)!important;}
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab,
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab.nx-home-tab{
+    display:grid!important;grid-template-columns:1fr;grid-template-rows:34px 15px;
+    align-content:center!important;align-items:center!important;justify-items:center!important;
+    row-gap:2px!important;min-height:58px!important;height:58px!important;
+    width:100%;padding:4px 0!important;margin:0!important;
+    transform:none!important;border-radius:18px!important;
+    font-size:11px!important;line-height:1.1!important;color:var(--muted);
+    background:transparent!important;
+  }
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab .ico{grid-row:1;grid-column:1;width:21px!important;height:21px!important;align-self:center;justify-self:center;}
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab span:not(.notification-dot):not(.nx-home-emblem){grid-row:2;grid-column:1;display:block;align-self:center;font-size:11px!important;line-height:1.1!important;white-space:nowrap;text-align:center;}
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab.active{color:var(--nx-accent-text,var(--accent-label))!important;background:color-mix(in srgb,var(--accent) 13%,transparent)!important;}
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab.nx-home-tab.active{background:color-mix(in srgb,var(--accent) 10%,transparent)!important;}
+  .app .mobile-bottom.nx-center-dock .nx-home-emblem{
+    grid-row:1;grid-column:1;place-self:center;
+    width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;
+    border-radius:12px!important;transform:none!important;
+    border:1px solid color-mix(in srgb,var(--accent) 26%,var(--line));
+    background:color-mix(in srgb,var(--accent) 8%,var(--paper));
+    box-shadow:inset 0 1px rgba(255,255,255,.08)!important;
+  }
+  .app .mobile-bottom.nx-center-dock .nx-home-emblem:after{display:none!important;}
+  .app .mobile-bottom.nx-center-dock .nx-home-emblem .nexus-brand-icon{width:24px!important;height:24px!important;max-width:24px!important;max-height:24px!important;}
+  .app .mobile-bottom.nx-center-dock .nx-home-tab.active .nx-home-emblem{border-color:color-mix(in srgb,var(--accent) 70%,white);background:color-mix(in srgb,var(--accent) 15%,var(--paper));box-shadow:0 0 14px rgba(var(--accent-rgb),.15),inset 0 1px rgba(255,255,255,.12)!important;transform:none!important;}
+  .app .mobile-bottom.nx-center-dock .nx-home-label{font-size:11px!important;line-height:1!important;min-height:0!important;font-weight:730;}
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab .notification-dot{grid-column:1;grid-row:1;top:5px!important;right:calc(50% - 19px)!important;}
+  .app .mobile-bottom.nx-center-dock .nx-mobile-shift-time{font-size:10px!important;font-variant-numeric:tabular-nums;}
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab:active{transform:scale(.96)!important;}
+  .app .mobile-bottom.nx-center-dock .nx-home-tab:active .nx-home-emblem{transform:scale(.94)!important;}
+}
+@media(max-width:540px){
+ /* Keep working cards compact without sacrificing tap target sizes. */
+ .app .main .card,.app .main .ops-card{padding:14px!important;border-radius:16px;}
+ .app .main .card-head{margin-bottom:12px!important;gap:8px;}
+ .app .main .card-sub{margin-top:4px!important;line-height:1.42!important;}
+ .app .main .item-row,.app .main .task-row{padding-top:10px;padding-bottom:10px;}
+ .app .main .ccu-task-item{padding-block:10px!important;}
+ .app .main .metric{min-height:106px;padding:13px;}
+ .app .main .metric label{min-height:0!important;margin-bottom:7px;}
+ .app .main .metric small{margin-top:3px;line-height:1.3!important;}
+ .app .main .card-head .btn{min-height:40px;}
+}
+@media(max-width:360px){
+ .app .mobile-bottom.nx-center-dock{padding-inline:3px!important;margin-inline:7px!important;}
+ .app .hero:has(.nx-greeting-mobile) h1{font-size:22px!important;}
+ .app .hero:has(.nx-greeting-mobile) .actions button[data-action="quick-create"]{padding-inline:9px!important;}
+ .app .main:has(.nx-greeting-mobile) .metric{padding-inline:10px!important;}
+ .app .ccm-focus .ccm-focus-copy strong{font-size:14px!important;}
+}
+@media(prefers-reduced-motion:reduce){
+ .app .mobile-bottom.nx-center-dock *, .app .ccm-focus *,
+ .app .mobile-bottom.nx-center-dock,.app .ccm-focus {transition:none!important;animation:none!important;}
+}

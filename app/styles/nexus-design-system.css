@@ -1,0 +1,256 @@
+/* NEXUS DESIGN SYSTEM 2.0 — shared foundations, components, motion and responsive behavior.
+   This is the only extension layer for future UI refinements. Legacy layers are frozen.
+   Brand colors indicate workspace. Semantic status colors never change with a workspace. */
+:root {
+  --nx-font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --nx-space-1: 4px; --nx-space-2: 8px; --nx-space-3: 12px;
+  --nx-space-4: 16px; --nx-space-5: 20px; --nx-space-6: 24px;
+  --nx-space-8: 32px;
+  --nx-radius-sm: 10px; --nx-radius-md: 14px; --nx-radius-lg: 18px;
+  --nx-text-xs: 12px; --nx-text-sm: 13px; --nx-text-md: 14px;
+  --nx-text-base: 15px; --nx-text-lg: 17px; --nx-text-xl: 20px;
+  --nx-ease: cubic-bezier(.2,.75,.25,1);
+  --nx-motion-quick: 140ms; --nx-motion-base: 220ms; --nx-motion-drawer: 280ms;
+  --nx-status-width: 108px; --nx-status-height: 30px;
+}
+.app {
+  --nx-surface: var(--paper); --nx-surface-soft: var(--soft);
+  --nx-foreground: var(--text); --nx-border: var(--line);
+  --nx-highlight: var(--accent, #9875f5);
+  font-family: var(--nx-font); font-size: var(--nx-text-base); line-height:1.5;
+  text-rendering: optimizeLegibility; -webkit-font-smoothing:antialiased;
+}
+.app *, .app *::before, .app *::after { box-sizing:border-box; }
+.app :is(.main,.card,.metric,.row-info,.item-row,.card-head,.grid2,.ccu-task-main,.ccu-task-item){min-width:0;}
+.app :is(h1,h2,h3,h4,p){overflow-wrap:break-word;}
+.app :is(.hero h1,.ccu-role-intro h2) {letter-spacing:-.038em;line-height:1.14;}
+.app :is(.card h2,.card h3){font-size:var(--nx-text-lg);line-height:1.35;letter-spacing:-.025em;}
+.app .card-sub {font-size:var(--nx-text-sm);line-height:1.45;margin-block-start:5px;}
+.app .eyebrow {font-size:var(--nx-text-xs);letter-spacing:.12em;}
+.app .card {
+  border-radius:var(--nx-radius-lg);
+  border-color:var(--nx-border);
+  padding:var(--nx-space-5);
+  overflow-wrap:anywhere;
+}
+.app .card-head {display:flex;align-items:flex-start;justify-content:space-between;gap:var(--nx-space-3);margin-bottom:var(--nx-space-4);}
+.app .card-head>div:first-child {min-width:0;flex:1;}
+.app .card-head>.btn,.app .card-head>a,.app .card-head>button {flex-shrink:0;max-width:100%;}
+.app .metric {min-height:0; padding:var(--nx-space-4);border-radius:var(--nx-radius-md);}
+.app .metric label {font-size:var(--nx-text-sm);line-height:1.4;margin:0 42px 10px 0;}
+.app .metric strong {font-size:clamp(24px,2.5vw,30px);line-height:1.15;}
+.app .metric small {font-size:var(--nx-text-xs);margin-top:4px;line-height:1.45;}
+.app .metrics {gap:var(--nx-space-3);}
+.app .item-row {gap:var(--nx-space-3);align-items:center;}
+.app .row-info {min-width:0;flex:1;}
+.app .row-info b {font-size:var(--nx-text-md);white-space:normal;line-height:1.4;}
+.app .row-info small {font-size:var(--nx-text-xs);line-height:1.45;overflow-wrap:anywhere;}
+/* Every semantic status uses the same geometry. Color comes from the meaning of the state. */
+.app .status-pill, .app .pill.status-pill {
+  min-width:var(--nx-status-width);width:var(--nx-status-width);height:var(--nx-status-height);
+  display:inline-flex;align-items:center;justify-content:center;
+  border-radius:9px;padding:4px 7px;font-size:12px;line-height:1.15;
+  font-weight:700;letter-spacing:0;white-space:nowrap;flex:none;text-align:center;
+}
+.app .status-critical{color:#b82e52;background:#ffe6ec;border:1px solid #f2b8c6;}
+.app .status-warning{color:#865b00;background:#fff2cd;border:1px solid #e9c778;}
+.app .status-success{color:#146c4c;background:#dff6e8;border:1px solid #9cdec0;}
+.app .status-info{color:#215cb9;background:#e5efff;border:1px solid #a9c9ff;}
+.app .status-purple{color:#7043a0;background:#f0e9ff;border:1px solid #d3bafa;}
+.app .status-neutral{color:#475774;background:#eaf0f6;border:1px solid #cbd5e4;}
+.app.dark .status-critical{color:#ffb1c6;background:#522a3c;border-color:#8e4d66;}
+.app.dark .status-warning{color:#ffe1a0;background:#493719;border-color:#80602c;}
+.app.dark .status-success{color:#91ebc5;background:#164437;border-color:#2e6b55;}
+.app.dark .status-info{color:#b9d2ff;background:#203c65;border-color:#466798;}
+.app.dark .status-purple{color:#dbbdff;background:#38254f;border-color:#6f4e96;}
+.app.dark .status-neutral{color:#d3ddee;background:#28364c;border-color:#45556c;}
+/* Interactive anatomy */
+.app :is(.btn,button,.nav-btn,.nx-dock-tab){touch-action:manipulation;}
+.app .btn {display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:42px;
+  border-radius:var(--nx-radius-sm);padding:9px 14px;font-size:var(--nx-text-md);line-height:1.25;
+  transition:background-color var(--nx-motion-quick) var(--nx-ease),border-color var(--nx-motion-quick) var(--nx-ease),transform var(--nx-motion-quick) var(--nx-ease);}
+.app .btn.small {min-height:36px;padding:7px 11px;font-size:var(--nx-text-sm);}
+.app .btn.primary {color:var(--nx-primary-contrast,#0c1324);}
+.app :is(button,a,input,textarea,select,[tabindex]):focus-visible{
+ outline:2px solid var(--nx-highlight); outline-offset:3px;
+}
+.app :is(input,textarea,select) {max-width:100%;border-radius:10px;}
+.app label:has(> :is(input,select,textarea)) {line-height:1.4;}
+.app :is(input,textarea,select):disabled {opacity:.66;cursor:not-allowed;}
+.app :is(input,textarea,select)[aria-invalid="true"]{border-color:#db5674;box-shadow:0 0 0 2px #db56741c;}
+/* Readable table fallback and no clipped scrollbars */
+.app .table-wrap {max-width:100%;overflow:auto;overscroll-behavior-inline:contain;border-radius:10px;}
+.app table {font-variant-numeric:tabular-nums;}
+.app td {line-height:1.45;}
+/* Calm empty and message states */
+.app .empty {padding:24px 16px;border-radius:var(--nx-radius-md);line-height:1.6;}
+.app :is(.noticebar,.alert-inline,.connection-pill){line-height:1.45;}
+/* Theme changes affect action accents, not success/error semantics */
+.app[data-workspace-theme="job"]{--nx-highlight:#4d8dff;--nx-primary-contrast:#fff;}
+.app[data-workspace-theme="code"]{--nx-highlight:#58deb3;--nx-primary-contrast:#0c2220;}
+.app[data-workspace-theme="creative"]{--nx-highlight:#ffd657;--nx-primary-contrast:#29210e;}
+.app[data-workspace-theme="all"]{--nx-highlight:#ae95ff;--nx-primary-contrast:#140e25;}
+/* Side navigation and content surfaces */
+.app .nav-btn {min-height:38px;line-height:1.35;}
+.app .sidebar .section-title {font-size:11px;letter-spacing:.1em;}
+.app .sidebar .side-nav {overscroll-behavior:contain;}
+.app .topbar {min-width:0;}
+.app .toast {max-width:min(360px,calc(100vw - 32px));line-height:1.45;}
+/* Ensure saved forms are not obscured by sticky controls */
+.app :is(.modal,.cc84-drawer,.search-panel){max-width:calc(100vw - 24px);}
+.app :is(.modal,.cc84-drawer){overscroll-behavior:contain;}
+@media (max-width:850px){
+  :root {--nx-status-width:99px;--nx-status-height:29px;}
+  .app {font-size:14px;line-height:1.48;}
+  .app .main {padding-inline:16px;padding-bottom:calc(108px + env(safe-area-inset-bottom));}
+  .app .hero {margin-block:15px 18px;gap:8px;}
+  .app .hero h1 {font-size:clamp(23px,5.5vw,28px);line-height:1.16;}
+  .app .hero p {font-size:13px;line-height:1.45;}
+  .app .card {padding:16px;}
+  .app .card-head {margin-bottom:13px;}
+  .app .metrics {gap:10px;margin-bottom:12px;}
+  .app .metric {padding:13px 14px;}
+  .app .metric label{font-size:12px;margin-bottom:8px;}
+  .app .metric strong{font-size:24px;}
+  .app .metric small{font-size:12px;}
+  .app .item-row{padding-block:10px;}
+  .app .row-info b{font-size:13.5px;}
+  .app .row-info small{font-size:12px;}
+  .app .grid2,.app .grid2.equal {gap:12px;}
+  .app .workspace-tabs {gap:6px;padding-bottom:10px;scrollbar-width:none;}
+  .app .workspace-tabs::-webkit-scrollbar{display:none;}
+  .app .workspace-tabs button{min-height:36px;}
+  .app .btn {min-height:42px;}
+  /* One five-cell dock, center icon is a destination, not a floating action. */
+  .app .mobile-bottom.nx-center-dock {
+    grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;gap:2px;
+    height:74px;min-height:74px;max-width:560px;margin:0 auto;
+    position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));
+    bottom:calc(8px + env(safe-area-inset-bottom));padding:5px 5px 6px;
+    border-radius:25px;overflow:visible;
+  }
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab{
+    min-width:0;min-height:60px;height:60px;align-items:center;justify-content:center;
+    padding:6px 0;gap:3px;border-radius:18px;font-size:11px!important;
+  }
+  .app .mobile-bottom.nx-center-dock .nx-home-tab{
+    min-height:64px;height:64px;transform:none;justify-content:center;padding:2px 0 3px;gap:3px;
+  }
+  .app .mobile-bottom.nx-center-dock .nx-home-emblem{
+    width:36px;height:36px;min-width:36px;min-height:36px;border-radius:13px;
+  }
+  .app .mobile-bottom.nx-center-dock .nx-home-emblem .nexus-brand-icon{
+    width:25px!important;height:25px!important;max-width:25px;max-height:25px;
+  }
+  .app .mobile-bottom.nx-center-dock .nx-home-tab.active .nx-home-emblem{transform:none;}
+  .app .mobile-bottom.nx-center-dock .nx-home-label{font-size:11px;min-height:12px;}
+  .app .mobile-bottom.nx-center-dock .nx-mobile-shift-time{font-size:10px!important;}
+  /* Avoid three-line task/action clusters. Titles may wrap naturally. */
+  .app .ccu-task-item{gap:10px;}
+  .app .ccu-task-main{overflow-wrap:anywhere;}
+  .app .ccu-task-main small{line-height:1.4;}
+  .app .ccu-task-item .status-pill {width:var(--nx-status-width);}
+  .app .ccu-task-item :is(.ccu-task-actions,.ccu-task-meta){min-width:0;}
+  .app .modal-backdrop {padding:12px;align-items:center;}
+  .app .modal{max-height:calc(100dvh - 48px);overflow:auto;}
+  .app .field input,.app .field select,.app .field textarea {font-size:16px;}
+  .app .mobile-top-logo .nexus-brand-icon{max-width:34px;}
+}
+@media(max-width:360px){
+  .app .main {padding-inline:12px;}
+  .app .card{padding:13px;}
+  .app .mobile-bottom.nx-center-dock{left:6px;right:6px;bottom:calc(5px + env(safe-area-inset-bottom));padding-inline:3px;}
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab{font-size:10.5px!important;}
+}
+@media(min-width:851px){
+  .app .main{max-width:1800px;}
+  .app .card,.app .metric{transition:border-color 150ms ease,box-shadow 180ms ease;}
+}
+@media(prefers-reduced-motion:reduce){
+ .app *, .app *::before,.app *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important;}
+}
+@media(prefers-contrast:more){
+  .app .card,.app .metric,.app .btn,.app .status-pill{border-width:2px;}
+  .app :is(button,a,input,select,textarea):focus-visible{outline-width:3px;}
+}
+.nx-visually-hidden {position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;border:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;}
+@media(max-width:850px){
+  body.nx-has-overlay{overflow:hidden;}
+  .app .main{scroll-padding-bottom:calc(100px + env(safe-area-inset-bottom));}
+}
+/* Page finder — the navigation has many modules, but users see only role-authorized pages. */
+/* Compact, fully contained sidebar page finder */
+.app .nx-nav-filter {
+  position:sticky;top:0;z-index:2;
+  box-sizing:border-box;width:100%;min-width:0;
+  padding:8px 6px 12px;
+  background:var(--paper);border-bottom:1px solid var(--line);margin-bottom:8px;
+}
+.app .nx-nav-filter label {
+  display:block;margin:0 0 6px;
+  font-size:10px;line-height:1.25;font-weight:750;
+  letter-spacing:.065em;text-transform:uppercase;color:var(--muted);
+}
+.app .nx-nav-filter input[type="search"] {
+  display:block;box-sizing:border-box;
+  width:100%;max-width:100%;min-width:0;
+  height:38px;min-height:38px;
+  padding:0 12px;
+  font-family:inherit;font-size:12.5px;font-weight:500;line-height:1.35;
+  border:1px solid var(--line);border-radius:10px;
+  background:var(--soft);color:var(--text);
+  appearance:none;-webkit-appearance:none;
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+.app .nx-nav-filter input[type="search"]::placeholder{color:var(--muted);opacity:.9;}
+.app .nx-nav-filter input[type="search"]:focus-visible {
+  outline:2px solid var(--blue);outline-offset:1px;
+  border-color:var(--blue);
+}
+.app .nx-nav-filter input[type="search"]::-webkit-search-cancel-button{cursor:pointer;}
+@media(max-width:850px){
+  .app .nx-nav-filter input[type="search"]{height:44px;min-height:44px;font-size:16px;}
+}
+@media(prefers-reduced-motion:reduce){
+  .app .nx-nav-filter input[type="search"]{transition:none;}
+}
+.app .nx-nav-empty{display:block;margin-top:8px;color:var(--muted);font-size:12px;}
+.app .nx-nav-empty[hidden], .app .side-nav [hidden]{display:none!important;}
+/* Task filters: search once, then a single compact filtering row. */
+@media(max-width:850px){
+ .app .ccu-task-filters{
+   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
+   gap:8px;margin:12px 0 6px;align-items:end;
+ }
+ .app .ccu-task-filters .ccu-search{
+   grid-column:1/-1;flex:none;min-width:0;width:100%;height:42px!important;
+ }
+ .app .ccu-task-filters .ccu-select{
+   display:flex;flex-direction:column;align-items:stretch;gap:4px;
+   min-width:0;width:100%;white-space:nowrap;font-size:12px!important;
+ }
+ .app .ccu-task-filters .ccu-select select{
+   width:100%;max-width:none;min-width:0;min-height:40px;
+   padding:7px 28px 7px 9px!important;
+   background-position:right 8px center!important;font-size:13px!important;
+ }
+ .app .ccu-task-filters .cc84-save-view{
+   grid-column:3;min-width:0;min-height:40px;padding:7px 10px;
+   white-space:nowrap;font-size:12px;
+ }
+ .app .ccu-task-filters .btn[data-action="cc84-restore-view"]{
+   grid-column:1/-1;justify-self:end;
+ }
+ .app .cc84-task-groups{scrollbar-width:none;}
+ .app .cc84-task-groups::-webkit-scrollbar{display:none;}
+}
+/* Inbox: don't reserve an empty conversation pane's desktop height on phones. */
+@media(max-width:850px){
+ .app .cc91-wrap:has(.cc91-chat.is-empty){min-height:0;max-height:none;height:auto;align-items:start;}
+ .app .cc91-wrap:has(.cc91-chat.is-empty) .cc91-conversations{height:auto;max-height:none;min-height:0;}
+ .app .cc91-wrap:has(.cc91-chat.is-empty) .cc91-conv-list{flex:0 0 auto;min-height:0;max-height:none;overflow:visible;}
+ .app .cc91-wrap .cc91-chat.is-empty{display:none;}
+}
+/* Short button labels are used on phone while full labels remain on desktop. */
+.nx-shift-button-short {display:none;}
+@media(max-width:850px){.nx-shift-button-long{display:none;}.nx-shift-button-short{display:inline;}}

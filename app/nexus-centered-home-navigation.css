@@ -1,0 +1,105 @@
+/* NEXUS | centered Home dock + route motion | 2026-11-24 */
+@media (max-width: 850px) {
+ .app .mobile-bottom.nx-center-dock {
+   --nx-dock-height: 76px;
+   display:grid; grid-template-columns:repeat(5,minmax(0,1fr));
+   align-items:end; column-gap:2px;
+   min-height:var(--nx-dock-height); padding:5px 5px 6px;
+   margin-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));
+   margin-bottom:calc(7px + env(safe-area-inset-bottom));
+   isolation:isolate; overflow:visible;
+   border-radius:27px;
+   border:1px solid color-mix(in srgb,var(--accent) 18%,var(--line));
+   background:color-mix(in srgb,var(--paper) 95%,transparent);
+   box-shadow:0 14px 38px rgba(5,8,27,.18),inset 0 1px rgba(255,255,255,.09);
+   -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+   position:relative; z-index:40;
+   transition:border-color .28s ease,background-color .28s ease,box-shadow .28s ease;
+ }
+ .app.dark .mobile-bottom.nx-center-dock {
+   background:rgba(14,19,40,.96);
+   border-color:color-mix(in srgb,var(--accent) 22%,#333d60);
+   box-shadow:0 14px 38px rgba(0,0,0,.34),0 0 30px rgba(var(--accent-rgb),.07),inset 0 1px rgba(255,255,255,.065);
+ }
+ .app .mobile-bottom.nx-center-dock .nx-dock-tab {
+   position:relative; display:flex; flex-direction:column;align-items:center;justify-content:flex-end;
+   padding:8px 0 6px; gap:4px; min-width:0; min-height:61px;
+   border:0; border-radius:17px;
+   color:var(--muted); background:transparent;
+   font-size:12px!important;line-height:1.1!important;font-weight:700;
+   -webkit-tap-highlight-color:transparent;
+   transition:color .22s ease,background .25s ease,transform .22s cubic-bezier(.2,.8,.2,1);
+ }
+ .app .mobile-bottom.nx-center-dock .nx-dock-tab .ico {width:21px;height:21px;stroke-width:1.85;flex-shrink:0;}
+ .app .mobile-bottom.nx-center-dock .nx-dock-tab.active:not(.nx-home-tab) {
+   background:color-mix(in srgb,var(--accent) 14%,transparent);
+   color:var(--nx-accent-text,var(--accent-label));
+ }
+ .app .mobile-bottom.nx-center-dock .nx-dock-tab:not(.nx-home-tab):active{transform:scale(.93);}
+ .app .mobile-bottom.nx-center-dock .nx-dock-tab:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+ .app .mobile-bottom.nx-center-dock .nx-home-tab {
+    min-height:73px; justify-content:flex-start; padding:0 0 3px; gap:2px;
+    background:transparent!important; color:var(--muted);
+    transform:translateY(-6px); z-index:1;
+ }
+ .app .mobile-bottom.nx-center-dock .nx-home-emblem {
+    width:52px;height:52px;min-width:52px;border-radius:19px;
+    display:grid;place-items:center;position:relative;
+    background:linear-gradient(145deg,rgba(33,38,69,.98),rgba(14,18,40,.98));
+    border:1px solid color-mix(in srgb,var(--accent) 30%,#465073);
+    box-shadow:0 3px 13px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.13);
+    transition:transform .24s cubic-bezier(.2,.8,.2,1),border-color .25s ease,background .25s ease,box-shadow .3s ease;
+ }
+ .app .mobile-bottom.nx-center-dock .nx-home-emblem:after {
+    content:"";position:absolute;inset:-4px;border-radius:22px;border:1px solid transparent;
+    transition:border-color .26s ease,opacity .26s ease;pointer-events:none;opacity:0;
+ }
+ .app .mobile-bottom.nx-center-dock .nx-home-emblem .nexus-brand-icon {
+    width:28px!important;height:28px!important;min-width:0!important;min-height:0!important;
+    max-width:28px;max-height:28px;object-fit:contain;border:0!important;
+    box-shadow:none!important;background:transparent!important;padding:0!important;border-radius:0!important;
+    transform:none!important;
+ }
+ .app .mobile-bottom.nx-center-dock .nx-home-tab.active {color:var(--nx-accent-text,var(--accent-label));}
+ .app .mobile-bottom.nx-center-dock .nx-home-tab.active .nx-home-emblem {
+    border-color:color-mix(in srgb,var(--accent) 75%,white);
+    background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 29%,#151b35),#101529);
+    box-shadow:0 7px 22px rgba(var(--accent-rgb),.29),0 0 16px rgba(var(--accent-rgb),.2),inset 0 1px rgba(255,255,255,.24);
+    transform:translateY(-2px);
+ }
+ .app .mobile-bottom.nx-center-dock .nx-home-tab.active .nx-home-emblem:after {
+    opacity:1;border-color:color-mix(in srgb,var(--accent) 35%,transparent);
+ }
+ .app .mobile-bottom.nx-center-dock .nx-home-tab:active .nx-home-emblem{transform:scale(.93);}
+ .app .mobile-bottom.nx-center-dock .nx-home-label {display:block;min-height:15px;white-space:nowrap;font-size:12px;line-height:1.2;font-weight:800;}
+ .app .mobile-bottom.nx-center-dock .notification-dot {top:7px;right:calc(50% - 15px);}
+ .app .mobile-bottom.nx-center-dock .nx-mobile-shift-time {display:block;font-size:10.5px!important;font-variant-numeric:tabular-nums;line-height:1.15!important;}
+ .app .mobile-bottom.nx-center-dock .nx-dock-tab span:not(.notification-dot):not(.nx-home-emblem) {overflow:visible;text-overflow:clip;}
+ .app .mobile-bottom.nx-center-dock .nx-home-tab.active:not(.nx-home-tab) {background:transparent;}
+ .app #cc-content.nx-route-animate-in {will-change:transform,opacity;}
+}
+@media(max-width:360px){
+ .app .mobile-bottom.nx-center-dock {gap:0;padding-inline:2px;}
+ .app .mobile-bottom.nx-center-dock .nx-dock-tab {font-size:11px!important;}
+ .app .mobile-bottom.nx-center-dock .nx-home-emblem{width:48px;height:48px;min-width:48px;border-radius:17px;}
+ .app .mobile-bottom.nx-center-dock .nx-home-tab {min-height:71px;}
+}
+@media(min-width:851px){.app .mobile-bottom.nx-center-dock{display:none;}}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes nx-route-exit {from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(-12px)}}
+ @keyframes nx-route-enter {from{opacity:0;transform:translateX(13px)}to{opacity:1;transform:translateX(0)}}
+ @keyframes nx-route-instant-fade {from{opacity:.15;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+ ::view-transition-old(nexus-screen){animation:125ms cubic-bezier(.4,0,.9,.55) both nx-route-exit;}
+ ::view-transition-new(nexus-screen){animation:245ms cubic-bezier(.2,.75,.2,1) both nx-route-enter;}
+ ::view-transition-old(nexus-dock),::view-transition-new(nexus-dock){animation:none;}
+ ::view-transition-old(root),::view-transition-new(root){animation:none;}
+ @media(max-width:850px){
+   .app:not(:has(.modal-backdrop,.search-overlay)) #cc-content{view-transition-name:nexus-screen;}
+   .app .mobile-bottom.nx-center-dock{view-transition-name:nexus-dock;}
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .app .mobile-bottom.nx-center-dock *,
+ .app .mobile-bottom.nx-center-dock {animation:none!important;transition:none!important;}
+ ::view-transition-old(nexus-screen),::view-transition-new(nexus-screen){animation:none!important;}
+}

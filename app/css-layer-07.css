@@ -1,0 +1,147 @@
+
+/* Nexus v11.4 visual QA patch — non-destructive theme and legibility repairs.
+   Applied after the original UI and existing Nexus branding. All four workspaces
+   share one accent contract; Orbit's internal AI identity remains lavender. */
+.app{
+  --nx-ink-on-accent:#12182b;
+  --nx-ink-on-hero:#f8faff;
+  --nx-theme-light:rgba(var(--accent-rgb),.23);
+  --nx-theme-edge:rgba(var(--accent-rgb),.62);
+  --nx-accent-text:var(--accent);
+  --nx-hero-depth:#101b35;
+  --nx-action-shadow:0 12px 30px rgba(var(--accent-rgb),.26);
+}
+.app:not(.dark)[data-workspace-theme="job"]{--accent-label:#285eb7;--nx-accent-text:#245fb7}
+.app:not(.dark)[data-workspace-theme="code"]{--accent-label:#087d64;--nx-accent-text:#087d64}
+.app:not(.dark)[data-workspace-theme="creative"]{--accent-label:#8b5d05;--nx-accent-text:#926200}
+.app:not(.dark)[data-workspace-theme="all"]{--accent-label:#7051c4;--nx-accent-text:#7051c4}
+.app.dark[data-workspace-theme="creative"]{--accent-label:#ffe29a;--nx-accent-text:#ffe29a}
+/* Maintain the actual official wordmark proportions; only change its ink for light mode. */
+.app .brand{padding:12px 13px 26px;min-height:86px;align-items:center;}
+.app .nexus-sidebar-lockup{width:162px;max-width:min(100%,178px);height:auto;min-height:46px;object-fit:contain;object-position:left center}
+.app .nexus-logo-on-light{display:none}
+.app:not(.dark) .nexus-logo-on-light{display:block;filter:none}
+.app:not(.dark) .nexus-logo-on-dark{display:none}
+.app.dark .nexus-logo-on-dark{display:block}
+.app.dark .nexus-logo-on-light{display:none}
+.app:not(.dark) .brand{border-bottom:1px solid rgba(30,50,90,.065);margin-bottom:6px}
+/* Cohesive team selection and buttons, including lightweight pages. */
+.app .workspace-tabs{gap:9px;align-items:center}
+.app .workspace-tabs button{min-height:40px;border-radius:999px;padding:9px 15px;font-size:12px;line-height:18px}
+.app .workspace-tabs button.active{background:rgba(var(--team-tab-rgb),.19);box-shadow:inset 0 0 0 1px rgba(var(--team-tab-rgb),.20),0 5px 15px rgba(var(--team-tab-rgb),.11)}
+.app:not(.dark) .workspace-tabs button.active{color:#1d293d}
+.app .btn.primary,.app .ccm-focus-action{color:var(--nx-ink-on-accent)!important;}
+.app .hero .actions{gap:9px}
+.app .hero .actions .btn{min-height:42px}
+/* My Shift: replace the hard-coded Job blue with the selected workspace hue. */
+.app[data-workspace-theme] .ops-hero{
+  position:relative;isolation:isolate;
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,236px);align-items:center;
+  gap:clamp(20px,3.1vw,42px);padding:clamp(23px,3vw,34px) clamp(23px,3vw,38px);
+  min-height:234px;border-radius:22px;overflow:hidden;
+  color:var(--nx-ink-on-hero);
+  background:
+    radial-gradient(ellipse 72% 105% at -4% 8%,rgba(var(--accent-rgb),.52),transparent 72%),
+    radial-gradient(ellipse 55% 120% at 110% 106%,rgba(var(--accent-rgb),.26),transparent 75%),
+    linear-gradient(115deg,color-mix(in srgb,var(--accent) 28%,#162544),#111b36 68%,#11172b)!important;
+  border:1px solid rgba(var(--accent-rgb),.59)!important;
+  box-shadow:0 20px 44px rgba(14,25,61,.20),0 0 36px rgba(var(--accent-rgb),.10),inset 0 1px 0 rgba(255,255,255,.27)!important;
+}
+.app[data-workspace-theme] .ops-hero:after{
+  content:"";position:absolute;inset:auto -6% -165px auto;width:420px;height:310px;
+  border:28px solid rgba(var(--accent-rgb),.14);border-radius:50%;transform:rotate(-18deg);pointer-events:none;z-index:-1
+}
+.app .ops-hero>div:first-child{min-width:0;max-width:730px}
+.app .ops-hero h2{font-size:clamp(29px,3.4vw,42px);margin:9px 0 8px;letter-spacing:-1.35px;line-height:1.1;color:#fff}
+.app .ops-hero p{max-width:520px;color:#e4eafa;line-height:1.65;font-size:13.5px;margin:0 0 19px}
+.app .ops-hero .eyebrow{font-size:10px;color:rgba(255,255,255,.9);letter-spacing:1.55px}
+.app .ops-hero .btn{min-height:42px;border-radius:11px;margin:0 7px 5px 0;white-space:normal}
+.app .ops-hero .btn.primary{background:var(--accent)!important;color:#131827!important;border-color:rgba(var(--accent-rgb),.9)!important;box-shadow:0 8px 20px rgba(var(--accent-rgb),.30)!important}
+.app .ops-hero .btn:not(.primary){background:rgba(255,255,255,.96);color:#182236;border-color:rgba(255,255,255,.70);box-shadow:0 8px 20px rgba(0,0,0,.09)}
+.app .ops-hero .btn .ico{flex-shrink:0}
+.app .ops-shiftclock{min-width:0;width:100%;padding:23px 18px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 13px 28px rgba(4,12,41,.14);border-radius:18px;backdrop-filter:blur(12px)}
+.app .ops-shiftclock .ico{color:var(--accent);filter:drop-shadow(0 0 7px rgba(var(--accent-rgb),.3))}
+.app .ops-shiftclock b{font-size:clamp(28px,3.1vw,39px);font-variant-numeric:tabular-nums;letter-spacing:-1.2px;line-height:1.15}
+.app .ops-shiftclock span{color:#e3eafd;font-size:11px}
+/* Time & Attendance: timer, task actions and progress states honor the same theme. */
+.app[data-workspace-theme] .timer-card{
+  background:radial-gradient(ellipse 90% 70% at 110% -12%,rgba(var(--accent-rgb),.4),transparent 77%),
+    radial-gradient(ellipse 120% 95% at -25% 110%,rgba(var(--accent-rgb),.27),transparent 75%),
+    linear-gradient(135deg,color-mix(in srgb,var(--accent) 23%,#142641),#101c32 78%)!important;
+  border-color:rgba(var(--accent-rgb),.47)!important;
+  box-shadow:0 17px 40px rgba(12,21,52,.18),0 0 25px rgba(var(--accent-rgb),.11)!important;
+  color:#fff;
+}
+.app .timer-card .timer-small-label,.app .timer-card .timer-secondary,.app .timer-card .timer-footnote{color:#e1e8f8}
+.app .timer-card .timer-header>.ico{color:var(--accent)}
+.app .timer-card .btn.primary{background:var(--accent)!important;border-color:var(--accent)!important;color:#151b29!important}
+/* Floating workpad: consistent theme color, spacing and tabular clock. */
+.app[data-workspace-theme] .workpad-launch{
+  color:#111827!important;background:linear-gradient(105deg,var(--accent),color-mix(in srgb,var(--accent) 75%,#fff))!important;
+  border:1px solid var(--accent)!important;border-radius:999px!important;
+  box-shadow:0 12px 28px rgba(var(--accent-rgb),.29),0 3px 10px rgba(0,0,0,.14)!important;
+  min-height:44px;padding:10px 15px!important;
+}
+.app .workpad-launch .ico{color:#182033}
+.app .workpad-launch [data-workpad-time],.app .workpad-time{font-variant-numeric:tabular-nums}
+.app .workpad-collapsed,.app .workpad-panel{
+  border:1px solid rgba(var(--accent-rgb),.27)!important;
+  box-shadow:0 19px 50px rgba(4,12,39,.24),0 0 20px rgba(var(--accent-rgb),.08)!important;
+}
+.app .workpad-collapsed{border-radius:16px;min-height:45px}
+.app .workpad-expand .ico,.app .workpad-brand,.app .workpad-section-label>span{color:var(--nx-accent-text)}
+.app .workpad-panel{scrollbar-width:thin}
+/* The Orbit assistant remains Orbit internally, but its persistent action is contextual. */
+.app[data-workspace-theme] .orbit-fab{
+  color:#121827!important;background:linear-gradient(105deg,var(--accent),color-mix(in srgb,var(--accent) 75%,#fff))!important;
+  border:1px solid var(--accent)!important;
+  box-shadow:0 12px 28px rgba(var(--accent-rgb),.29),0 3px 10px rgba(0,0,0,.15)!important;
+  min-height:44px!important;padding:10px 16px!important;letter-spacing:.01em;
+}
+.app .orbit-fab .ico{color:#161b2a}
+.app .orbit-chief{border-color:rgba(var(--accent-rgb),.23)!important}
+/* Calm, legible light mode: use precise accents, not pale text on white. */
+.app:not(.dark) .nav-btn.active{color:#172239}
+.app:not(.dark) .metric-icon{color:var(--nx-accent-text)}
+.app:not(.dark) .hero .eyebrow,.app:not(.dark) .eyebrow{color:var(--nx-accent-text)}
+.app:not(.dark) .nav-btn.active .ico{color:var(--nx-accent-text)}
+.app:not(.dark) .card:hover,.app:not(.dark) .metric:hover{box-shadow:0 14px 35px rgba(27,42,75,.10),0 0 16px rgba(var(--accent-rgb),.055)}
+.app:not(.dark) .searchbtn:focus-visible,.app:not(.dark) .circlebtn:focus-visible{outline-color:var(--accent)}
+/* Constrain floating controls to opposite sides; don't let mobile action docks collide. */
+@media(max-width:1000px){
+  .app .brand{padding-inline:9px}
+  .app .nexus-sidebar-lockup{width:135px}
+  .app[data-workspace-theme] .ops-hero{grid-template-columns:minmax(0,1fr) minmax(170px,210px)}
+}
+@media(max-width:700px){
+  .app[data-workspace-theme] .ops-hero{grid-template-columns:minmax(0,1fr);gap:18px;min-height:0;padding:22px 19px}
+  .app .ops-hero>div:first-child{max-width:none}
+  .app .ops-shiftclock{max-width:none;padding:15px 14px;display:flex;justify-content:center;align-items:center;gap:13px;flex-wrap:wrap}
+  .app .ops-shiftclock b{font-size:clamp(26px,7vw,36px)}
+  .app .ops-hero .btn{margin:0 7px 7px 0}
+  .app .workpad-launch,.app .workpad-collapsed{max-width:calc(58vw - 12px)!important;overflow:hidden;text-overflow:ellipsis}
+  .app .orbit-fab{max-width:40vw;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:430px){
+  .app .orbit-fab{padding:9px 11px!important;font-size:10.5px}
+  .app .workpad-launch{padding:9px 11px!important;font-size:11px}
+  .app .ops-hero .btn{width:100%;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){
+  .app .ops-hero,.app .workpad-launch,.app .orbit-fab{transition:none!important}
+}
+/* Final contrast and restraint adjustments from visual QA. */
+.app:not(.dark) .ops-hero .eyebrow{color:#fff!important}
+.app.dark .ops-hero .eyebrow{color:#fff!important}
+.app[data-workspace-theme] .ops-hero{
+ background:
+    radial-gradient(ellipse 72% 105% at -4% 8%,rgba(var(--accent-rgb),.55),transparent 72%),
+    radial-gradient(ellipse 55% 120% at 110% 106%,rgba(var(--accent-rgb),.26),transparent 75%),
+    linear-gradient(115deg,color-mix(in srgb,var(--accent) 40%,#162544),#111b36 68%,#11172b)!important
+}
+/* Exact approved Nexus brand accents (the older dark-mode rules used variants). */
+.app[data-workspace-theme="all"],.app.dark[data-workspace-theme="all"]{--accent:#a782ff;--accent-rgb:167,130,255;--blue:#a782ff}
+.app[data-workspace-theme="job"],.app.dark[data-workspace-theme="job"]{--accent:#4d8dff;--accent-rgb:77,141,255;--blue:#4d8dff}
+.app[data-workspace-theme="code"],.app.dark[data-workspace-theme="code"]{--accent:#58deb3;--accent-rgb:88,222,179;--blue:#58deb3}
+.app[data-workspace-theme="creative"],.app.dark[data-workspace-theme="creative"]{--accent:#ffd657;--accent-rgb:255,214,87;--blue:#ffd657}
+

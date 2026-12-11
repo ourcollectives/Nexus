@@ -1,0 +1,112 @@
+/* Nexus Mobile Density v1 | 24 Nov 2026
+   Common widths, consistent status alignment and one/two-line action rhythms.
+   Scoped to the existing app and <=720px, leaving desktop and behavior intact. */
+@media (max-width:720px) {
+  .app .main {padding-inline: max(12px, env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));}
+  .app .card {min-width:0; padding:clamp(14px,3.8vw,19px); border-radius:17px;}
+  .app .card-head {gap:9px; margin-bottom:12px; align-items:center;}
+  .app .card-head h2,.app .card h2 {font-size:16px;line-height:1.3;}
+  .app .card-sub {font-size:12px;line-height:1.4;margin-top:3px;}
+  .app .item-row {min-width:0;}
+  .app .row-info {min-width:0!important;overflow-wrap:anywhere;}
+  .app .row-info b {font-size:13px;line-height:1.35;}
+  .app .row-info small {font-size:11.5px;line-height:1.4;}
+  .app .btn.small {min-height:38px;font-size:12px;padding:8px 11px;}
+  .app .pill.status-pill {width:100px;min-width:100px;max-width:100px;min-height:30px;display:inline-flex;justify-content:center;align-items:center;text-align:center;white-space:nowrap;font-size:11px;padding:5px 7px;}
+
+  /* A single status lane: profile, title and membership status never stack. */
+  .app .nx-people-directory .nx-directory-row {
+    display:grid; grid-template-columns:36px minmax(0,1fr) 100px;
+    align-items:center;gap:8px;padding:12px 0;min-height:64px;
+  }
+  .app .nx-directory-row .avatar {width:34px;height:34px;margin:0;}
+  .app .nx-directory-row .row-info {grid-column:2;flex-basis:auto!important;}
+  .app .nx-directory-row>.status-pill,.app .nx-directory-row>.pill {grid-column:3;justify-self:end;margin:0;}
+  .app .nx-directory-row .row-info small {display:block;white-space:normal;overflow-wrap:anywhere;}
+  .app .nx-people-directory .card-head>.btn {white-space:nowrap;flex:none;}
+
+  /* Work approvals, leave review: status top-right, two side-by-side actions below. */
+  .app .ops-card .nx-action-row {
+    display:grid!important;grid-template-columns:32px minmax(0,1fr) 100px;
+    gap:8px 9px;align-items:center;min-height:0;padding:12px 0;
+  }
+  .app .nx-action-row>.miniicon {grid-column:1;grid-row:1;width:32px;height:32px;}
+  .app .nx-action-row>.row-info {grid-column:2;grid-row:1;flex-basis:auto!important;min-width:0!important;}
+  .app .nx-action-row>.pill {grid-column:3;grid-row:1;margin:0!important;justify-self:end;}
+  .app .nx-action-row>.ops-actions {grid-column:2/-1;grid-row:2;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0!important;justify-self:stretch;}
+  .app .nx-action-row>.ops-actions .btn {min-width:0;width:100%;min-height:38px;font-size:12px;padding:7px 5px;white-space:normal;line-height:1.2;}
+  .app .nx-action-row>.ops-actions .btn:first-child {background:color-mix(in srgb,var(--blue) 11%,var(--paper));border-color:color-mix(in srgb,var(--blue) 38%,var(--line));color:var(--text);}
+  .app .nx-action-row .row-info small {font-size:11px;}
+
+  /* Review conversations: status and completion remain within their row. */
+  .app .item-row:has(.nx-review-controls) {display:grid!important;grid-template-columns:32px minmax(0,1fr) auto;gap:8px;align-items:center; padding:12px 0;}
+  .app .item-row:has(.nx-review-controls) .miniicon {grid-column:1;width:32px;height:32px;}
+  .app .item-row:has(.nx-review-controls) .row-info {grid-column:2;flex-basis:auto!important;}
+  .app .nx-review-controls {grid-column:3;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;min-width:0;}
+  .app .nx-review-controls .pill.status-pill {width:95px;min-width:95px;max-width:95px;}
+  .app .nx-review-controls .btn {min-width:0;min-height:34px;padding:7px 9px;}
+
+  /* Match recommendations: score on same line, reservation controls below. */
+  .app .cc10-matchrow {display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center;gap:7px 10px;padding:11px 0;}
+  .app .cc10-matchrow>div:first-child {grid-column:1;grid-row:1;min-width:0;}
+  .app .cc10-matchrow .cc10-score {grid-column:2;grid-row:1;white-space:nowrap;}
+  .app .cc10-matchrow .cc10-inline {grid-column:1/-1;grid-row:2;margin:0;display:flex;gap:8px;align-items:flex-end;width:100%;min-width:0;}
+  .app .cc10-matchrow .cc10-inline .cc10-field {flex:1;min-width:0;max-width:155px;}
+  .app .cc10-matchrow .cc10-inline .btn {min-height:40px;white-space:nowrap;flex-shrink:0;}
+  .app .cc10-matchrow .cc10-inline input {width:100%;min-width:0;}
+
+  /* Job billing: keep Prepare draft beside each client, not on a third line. */
+  .app .nx-billing-row {display:grid!important;grid-template-columns:32px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:0;padding:12px 0;}
+  .app .nx-billing-row .miniicon {grid-column:1;width:32px;height:32px;}
+  .app .nx-billing-row .row-info {grid-column:2;flex-basis:auto!important;}
+  .app .nx-billing-row>.btn {grid-column:3;margin:0;white-space:nowrap;min-height:36px;padding:7px 9px;}
+  .app .nx-billing-row .row-info small {overflow-wrap:anywhere;}
+
+  /* Clock grid: one compact two-line tile per city. */
+  .app .world-clock-grid {grid-template-columns:1fr;gap:8px;}
+  .app .world-clock-tile {
+    display:grid!important; grid-template-columns:minmax(0,1fr) auto!important;
+    grid-template-rows:auto auto!important;align-items:center!important;
+    gap:1px 8px!important;min-height:70px!important;padding:10px 13px!important;
+  }
+  .app .world-clock-tile .clock-tile-top {grid-column:1!important;grid-row:1!important;display:flex;justify-content:flex-start;gap:9px;align-items:baseline;}
+  .app .world-clock-tile .world-clock-digits {grid-column:2!important;grid-row:1!important;text-align:right;font-size:clamp(19px,5.5vw,24px)!important;line-height:1.15;white-space:nowrap;}
+  .app .world-clock-tile .world-clock-date {grid-column:1!important;grid-row:2!important;line-height:1.3;}
+  .app .world-clock-tile .world-clock-zone {grid-column:2!important;grid-row:2!important;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:10px;}
+
+  /* Workday: reduce oversized timer card, preserve both controls. */
+  .app .ops-hero {grid-template-columns:minmax(0,1fr)!important;gap:12px!important;padding:17px!important;border-radius:18px!important;}
+  .app .ops-hero>div:first-child {display:flex;flex-wrap:wrap;gap:7px;min-width:0;}
+  .app .ops-hero .eyebrow,.app .ops-hero h2,.app .ops-hero p {flex:0 0 100%;}
+  .app .ops-hero h2 {font-size:clamp(22px,5.5vw,27px)!important;letter-spacing:-.04em;margin:0;}
+  .app .ops-hero p {margin:0 0 4px!important;font-size:12px;line-height:1.45;}
+  .app .ops-hero .btn {min-width:0;min-height:39px;white-space:normal;font-size:11px;padding:8px 10px;line-height:1.15;}
+  .app .ops-hero .btn.primary {flex:1.3;}
+  .app .ops-hero .btn:not(.primary) {flex:1;}
+  .app .ops-shiftclock {display:flex!important;flex-direction:row;align-items:center;justify-content:center;gap:10px!important;padding:10px 11px!important;min-height:59px;border-radius:12px;max-width:100%;}
+  .app .ops-shiftclock .ico {width:18px;height:18px;flex:none;}
+  .app .ops-shiftclock b {font-size:clamp(21px,6vw,28px)!important;letter-spacing:-.035em;}
+  .app .ops-shiftclock span {font-size:10px;line-height:1.25;max-width:86px;}
+  .app .ops-card .nx-shift-task {display:grid;grid-template-columns:30px minmax(0,1fr) 100px;gap:7px;align-items:center;flex-wrap:nowrap;}
+  .app .nx-shift-task .miniicon {width:30px;height:30px;}
+  .app .nx-shift-task .row-info {flex-basis:auto!important;}
+  .app .nx-shift-task>.pill {margin:0!important;justify-self:end;}
+
+  /* Client success capability tiles: scroll horizontally rather than tall 3-row stack. */
+  .app .feature-tiles {display:grid;grid-auto-flow:column;grid-auto-columns:min(78vw,295px);grid-template-columns:none!important;gap:10px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;padding:2px 2px 12px;scrollbar-width:thin;}
+  .app .feature-tile {scroll-snap-align:start;padding:14px;min-height:102px;border-radius:14px;}
+  .app .feature-tile b {font-size:13px;}
+  .app .feature-tile p {font-size:12px;line-height:1.45;margin:6px 0 0;}
+}
+@media(max-width:360px){
+  .app .nx-people-directory .nx-directory-row {grid-template-columns:31px minmax(0,1fr) 87px;gap:6px;}
+  .app .nx-directory-row>.pill,.app .nx-action-row>.pill {width:87px;min-width:87px;max-width:87px;font-size:10px;}
+  .app .ops-card .nx-action-row {grid-template-columns:28px minmax(0,1fr) 87px;gap:6px;}
+  .app .item-row:has(.nx-review-controls) {grid-template-columns:27px minmax(0,1fr);}
+  .app .nx-review-controls {grid-column:2;justify-content:flex-start;}
+  .app .nx-billing-row {grid-template-columns:28px minmax(0,1fr);}
+  .app .nx-billing-row>.btn {grid-column:2;justify-self:start;min-height:36px;}
+}
+@media(prefers-reduced-motion:reduce){
+ .app .feature-tiles {scroll-behavior:auto!important;}
+}

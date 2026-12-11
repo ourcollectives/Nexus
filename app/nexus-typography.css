@@ -1,0 +1,157 @@
+/* NEXUS · Unified typography system v1.0
+ * Applies to the authenticated SaaS and the local sample workspace.
+ * Keep component density controlled by layout — not by unreadably small text.
+ * This style block intentionally comes after legacy component CSS.
+ */
+:root {
+  --nx-type-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --nx-type-page: clamp(1.625rem, 1.45rem + .72vw, 2.125rem);
+  --nx-type-section: clamp(1.125rem, 1.04rem + .30vw, 1.375rem);
+  --nx-type-card: 1.0625rem;
+  --nx-type-body: .9375rem;
+  --nx-type-strong: .9375rem;
+  --nx-type-control: .875rem;
+  --nx-type-meta: .8125rem;
+  --nx-type-caption: .75rem;
+  --nx-type-status: .75rem;
+  --nx-type-metric: clamp(1.5rem, 1.35rem + .5vw, 1.875rem);
+  --nx-leading-body: 1.5;
+}
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.app {
+  font-family: var(--nx-type-family);
+  font-size: var(--nx-type-body);
+  line-height: var(--nx-leading-body);
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+/* Page and section hierarchy. Keep the elapsed timer and oversized hero treatments intact. */
+.app .hero h1 { font-size:var(--nx-type-page) !important; line-height:1.18 !important; letter-spacing:-.035em; overflow-wrap:anywhere; }
+.app .hero p { font-size:var(--nx-type-body) !important; line-height:1.5 !important; }
+.app .card h2,
+.app .nx-view .card h2,
+.app .cc90-myshift-main .card h2,
+.app .cc90-myshift-bottom .card h2 {font-size:var(--nx-type-card) !important; line-height:1.3 !important; letter-spacing:-.018em; font-weight:750;}
+.app .welcome-copy h2 {font-size:clamp(1.375rem,1.22rem + .58vw,2rem) !important;line-height:1.18 !important;}
+.app .metric strong {font-size:var(--nx-type-metric) !important; line-height:1.08 !important; font-variant-numeric:tabular-nums;}
+/* General reading text: less contrast between desktop and phone, and legible metadata. */
+.app .card-sub,
+.app .row-info small,
+.app .item-row small,
+.app .task-row small,
+.app .cc6-monitor-name,
+.app .metric small,
+.app .feature-tile p,
+.app .cc10-field small,
+.app .cc14-field small {font-size:var(--nx-type-meta) !important; line-height:1.48 !important;}
+.app .row-info :is(b,strong),
+.app .item-row .row-info b,
+.app .task-title,
+.app .cc14-pipeline-item b {font-size:var(--nx-type-strong) !important; line-height:1.34 !important;}
+.app .metric label {font-size:var(--nx-type-meta) !important;line-height:1.35 !important;}
+.app .eyebrow,
+.app .sidebar .section-title,
+.app .section-title,
+.app .welcome-copy .eyebrow {font-size:var(--nx-type-caption) !important;letter-spacing:.095em !important;line-height:1.4 !important;}
+.app .connection-pill,
+.app .workspaces-note,
+.app .collection-brand {font-size:var(--nx-type-caption) !important;line-height:1.35;}
+/* Sidebar, tabs, actions, menus. Consistent controls instead of 10/11/12px variants. */
+.app .nav-btn,
+.app .workspace-tabs button,
+.app .workspace-option,
+.app .btn,
+.app .link,
+.app .select,
+.app .searchbtn,
+.app .circlebtn,
+.app .role-selector,
+.app .search-result span,
+.app .install-chip,
+.app .update-chip {font-size:var(--nx-type-control) !important; line-height:1.28 !important;}
+.app .nav-btn {min-height:40px;}
+.app .btn:not(.small),
+.app .workspace-tabs button,
+.app .workspace-option {min-height:40px;}
+.app .btn.small {font-size:var(--nx-type-meta) !important;min-height:32px;}
+.app .mobile-current {font-size:.9375rem !important;line-height:1.25 !important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.app .mobile-bottom button {font-size:var(--nx-type-caption) !important;line-height:1.2 !important;}
+/* Status labels keep fixed width / height from the earlier compact release. */
+.app .pill.status-pill,
+.app .status-pill,
+.app .nx-candidate-actions .pill.status-pill {font-size:var(--nx-type-status) !important;line-height:1.15 !important;font-weight:750;letter-spacing:0 !important;}
+.app .pill:not(.status-pill) {font-size:var(--nx-type-caption) !important;line-height:1.25 !important;}
+/* Forms: iOS must not zoom into controls; labels and placeholders are readable. */
+.app :is(.field,.cc10-field,.cc14-field),
+.app :is(.field,.cc10-field,.cc14-field) label {font-size:var(--nx-type-meta) !important;line-height:1.42 !important;}
+.app :is(input:not([type='checkbox']):not([type='radio']),select,textarea,.plain-input,.cc10-input,.cc14-input) {
+  font-family:var(--nx-type-family);
+  font-size:1rem !important;
+  line-height:1.4 !important;
+  min-height:44px;
+  max-width:100%;
+}
+.app :is(input,textarea)::placeholder {opacity:1;}
+.app .filter-row :is(label,span),
+.app .search-result small {font-size:var(--nx-type-meta) !important;line-height:1.35 !important;}
+.app th {font-size:var(--nx-type-caption) !important;line-height:1.3 !important;}
+.app td {font-size:var(--nx-type-control) !important;line-height:1.5 !important;}
+.app .modal h2 {font-size:var(--nx-type-section) !important;line-height:1.25 !important;}
+.app .modal p,
+.app .toast,
+.app .empty {font-size:var(--nx-type-body) !important;line-height:1.5 !important;}
+/* Compact activity rows: keep their two structural lanes and scale typography alone. */
+.app .ccu-task-item .ccu-task-main .nx-task-title,
+.app .ccu-task-main .nx-task-title {font-size:var(--nx-type-strong) !important;line-height:1.3 !important;font-weight:700;}
+.app .ccu-task-item .nx-task-mini,
+.app .cc90-myshift-main .nx-shift-task .nx-task-mini {font-size:var(--nx-type-caption) !important;line-height:1.3 !important;}
+.app .ccu-task-item .nx-task-mini .nx-task-mini-priority {font-size:var(--nx-type-caption) !important;}
+.app .cc90-myshift-main .nx-shift-task .row-info .nx-task-title {font-size:var(--nx-type-control) !important;line-height:1.3 !important;}
+.app .nx-candidate :is(b,strong) {font-size:var(--nx-type-strong) !important;line-height:1.35 !important;}
+.app .nx-candidate small {font-size:var(--nx-type-meta) !important;line-height:1.4 !important;}
+.app .nx-candidate-actions .btn {font-size:var(--nx-type-caption) !important;}
+/* Tablet: slightly larger dense text without arbitrarily enlarged cards. */
+@media (min-width:541px) and (max-width:1023px) {
+  :root {--nx-type-page:1.875rem;--nx-type-card:1.125rem;--nx-type-control:.875rem;}
+  .app .card h2 {font-size:var(--nx-type-card) !important;}
+}
+/* Mobile: preserve fixed status slots, two-lane task structure, and clear hierarchy. */
+@media (max-width:540px) {
+  :root {
+    --nx-type-page:clamp(1.5625rem,1.45rem + .65vw,1.875rem);
+    --nx-type-section:1.25rem;
+    --nx-type-card:1.0625rem;
+    --nx-type-body:.90625rem;
+    --nx-type-strong:.90625rem;
+    --nx-type-control:.875rem;
+    --nx-type-meta:.78125rem;
+    --nx-type-caption:.75rem;
+    --nx-type-status:.75rem;
+  }
+  .app .main{min-width:0;}
+  .app .card h2 {line-height:1.3 !important;}
+  .app .mobile-bottom button {font-size:.75rem !important;}
+  .app .mobile-bottom .ico {width:21px;height:21px;}
+  .app .ccu-task-item .nx-task-title>span:first-child {line-height:1.34 !important;}
+  .app .ccu-task-item .nx-task-mini {font-size:.75rem !important;}
+  .app .ccu-task-item .nx-task-controls .pill.status-pill,
+  .app .cc90-myshift-main .nx-shift-task>.pill.status-pill,
+  .app .nx-candidate-actions .pill.status-pill {font-size:.75rem !important;}
+  .app .nx-candidate-actions .btn {font-size:.75rem !important;min-height:40px;}
+  .app .card-sub {font-size:var(--nx-type-meta) !important;}
+  .app :is(.field,.cc10-field,.cc14-field) :is(input,select,textarea) {font-size:1rem !important;}
+}
+/* Narrow phones retain status width but avoid shrinking text to 10px. */
+@media (max-width:360px) {
+  .app .ccu-task-item .ccu-task-main .nx-task-title {font-size:.875rem !important;}
+  .app .ccu-task-item .nx-task-mini {font-size:.75rem !important;}
+  .app .pill.status-pill,.app .status-pill {font-size:.71875rem !important;}
+  .app .nx-candidate-actions .btn {font-size:.71875rem !important;}
+  .app .workspace-tabs button {font-size:.8125rem !important;}
+  .app .mobile-current {font-size:.875rem !important;}
+}
+/* Browser text zoom and small viewport safety. Do not suppress natural wrapping. */
+.app :is(.row-info,.ccu-task-main,.nx-candidate>div:first-child,.card-head){min-width:0;}
+.app :is(h1,h2,h3,p,small,label,b,strong){overflow-wrap:break-word;}
+@media (prefers-reduced-motion:reduce){.app *{scroll-behavior:auto !important;}}

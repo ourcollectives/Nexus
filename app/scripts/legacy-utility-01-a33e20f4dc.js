@@ -1,0 +1,1 @@
+window.COLLECTIVE_CONFIG={supabaseUrl:'',supabasePublishableKey:''};window.COLLECTIVE_PREVIEW_ROLE='management';

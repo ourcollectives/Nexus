@@ -1,0 +1,241 @@
+
+/* Nexus Mobile Precision Pass — 2026-11-24
+   Balanced single-line hierarchy, compact actionable cards, aligned five-tab dock.
+   Works across All / Job / Code / Creative theme tokens. */
+.nx-greeting-mobile,.nx-quick-mobile,.nx-focus-short {display:none;}
+@media(max-width:850px){
+  /* One coherent mobile shell: scroll only the content; keep dock in its own row. */
+  #app>.app{--nx-mobile-dock-height:calc(77px + env(safe-area-inset-bottom));}
+  .app>.main{padding-bottom:14px!important;scroll-padding-bottom:22px;}
+  .app .topbar{height:64px!important;min-height:64px;gap:8px;border-color:color-mix(in srgb,var(--line) 80%,transparent);}
+  .app .topbar .circlebtn{height:40px;width:40px;min-width:40px;border-radius:13px;}
+  .app .topbar .circlebtn .ico{width:19px;height:19px;}
+  .app .mobile-current{font-size:17px!important;font-weight:760;letter-spacing:-.025em;}
+  .app .nx-mobile-workspace{min-height:44px!important;height:44px;margin:9px 0!important;border-radius:13px;gap:10px;padding-inline:13px;}
+  .app .nx-mobile-workspace select{min-height:42px!important;height:42px;font-size:14px!important;}
+  .app .nx-mobile-workspace>span{font-size:12px;}
+  .app .main .pwa-status-row{margin:6px 0 10px!important;min-height:24px;}
+  .app .pwa-status-row .pill,.app .pwa-status-row .connection-pill{font-size:11px!important;}
+
+  /* Overview greeting no longer consumes three oversized text rows. */
+  .app .hero:has(.nx-greeting-mobile){display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 13px!important;}
+  .app .hero:has(.nx-greeting-mobile)>div:first-child{flex:1;min-width:0;}
+  .app .hero:has(.nx-greeting-mobile) .eyebrow{display:none;}
+  .app .hero:has(.nx-greeting-mobile) h1{font-size:clamp(23px,5.9vw,28px)!important;line-height:1.16!important;letter-spacing:-.045em!important;margin:0 0 4px!important;overflow-wrap:normal;}
+  .app .hero:has(.nx-greeting-mobile) p{font-size:12.5px!important;line-height:1.38!important;color:var(--muted);margin:0;max-width:25ch;}
+  .nx-greeting-desktop,.nx-quick-desktop{display:none;}
+  .nx-greeting-mobile,.nx-quick-mobile,.nx-focus-short{display:inline;}
+  .app .hero:has(.nx-greeting-mobile) .actions{flex:0 0 auto;gap:6px;flex-wrap:nowrap;align-self:center;}
+  .app .hero:has(.nx-greeting-mobile) .actions button{min-height:42px!important;height:42px;border-radius:13px;gap:5px;font-size:12px!important;padding:8px 12px!important;white-space:nowrap;}
+  .app .hero:has(.nx-greeting-mobile) .actions button[data-go="Reports"]{width:42px;min-width:42px;padding:0!important;font-size:0!important;}
+  .app .hero:has(.nx-greeting-mobile) .actions button[data-go="Reports"] .ico{width:19px;height:19px;}
+  .app .hero:has(.nx-greeting-mobile) .actions button[data-action="quick-create"] .ico{width:17px;height:17px;}
+
+  /* Compact priority: a clear single action, no large empty gradient panel. */
+  .app .ccm-focus{padding:12px 14px!important;margin:0 0 13px!important;border-radius:17px!important;min-height:0!important;}
+  .app .ccm-focus .ccm-focus-kicker{font-size:10px;letter-spacing:.085em;line-height:1.1;color:color-mix(in srgb,var(--text) 72%,var(--muted));gap:6px;}
+  .app .ccm-focus .ccm-focus-kicker .ico{width:14px;height:14px;}
+  .app .ccm-focus .ccm-focus-body{display:flex!important;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;margin-top:7px;}
+  .app .ccm-focus .ccm-focus-copy{flex:1 1 0;min-width:0;}
+  .app .ccm-focus .ccm-focus-copy strong{font-size:clamp(15px,3.8vw,17px);font-weight:760;line-height:1.24;letter-spacing:-.027em;}
+  .app .ccm-focus .ccm-focus-copy p{display:none!important;}
+  .app .ccm-focus .ccm-focus-action{flex:0 0 auto;width:auto!important;min-width:84px!important;min-height:39px!important;height:39px;padding:7px 10px!important;border-radius:11px!important;font-size:12px!important;display:inline-flex;gap:5px;justify-content:center;}
+  .app .ccm-focus .ccm-focus-action .ico{width:15px;height:15px;}
+  .nx-focus-long{display:none;}
+
+  /* Dense metric cards: two rows max per card, with equal height and no redundant captions. */
+  .app .main:has(.nx-greeting-mobile) .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:14px;}
+  .app .main:has(.nx-greeting-mobile) .metric{display:grid;grid-template-columns:minmax(0,1fr) 33px;grid-template-rows:auto auto;align-content:center;align-items:center;gap:4px 6px;min-height:90px!important;height:90px;padding:11px 12px!important;border-radius:16px;overflow:hidden;}
+  .app .main:has(.nx-greeting-mobile) .metric label{display:block;grid-column:1;grid-row:1;margin:0!important;min-height:0!important;padding:0!important;line-height:1.22!important;font-size:12px!important;font-weight:650;white-space:normal;}
+  .app .main:has(.nx-greeting-mobile) .metric strong{grid-column:1;grid-row:2;font-size:clamp(22px,5.5vw,27px)!important;line-height:1!important;letter-spacing:-.045em;}
+  .app .main:has(.nx-greeting-mobile) .metric .metric-icon{position:static!important;grid-column:2;grid-row:1 / 3;width:33px;height:33px;align-self:center;justify-self:end;border-radius:11px;}
+  .app .main:has(.nx-greeting-mobile) .metric .metric-icon .ico{width:17px;height:17px;}
+  .app .main:has(.nx-greeting-mobile) .metric small{display:none!important;}
+
+  /* Equal label baselines for all 5 tabs; Home icon remains special but does not protrude. */
+  .app .mobile-bottom.nx-center-dock{
+    --nx-dock-height:68px!important;
+    position:relative!important;inset:auto!important;
+    display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));
+    align-items:center!important;column-gap:2px;
+    flex:0 0 68px;min-height:68px!important;height:68px!important;
+    padding:4px 5px!important;margin:4px max(10px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important;
+    border-radius:25px!important;
+    background:color-mix(in srgb,var(--paper) 94%,transparent)!important;
+    border:1px solid color-mix(in srgb,var(--accent) 24%,var(--line))!important;
+    box-shadow:0 10px 28px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.06)!important;
+    -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+    isolation:isolate;overflow:visible;
+  }
+  .app.dark .mobile-bottom.nx-center-dock{background:rgba(17,21,43,.96)!important;box-shadow:0 12px 26px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.065)!important;}
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab,
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab.nx-home-tab{
+    display:grid!important;grid-template-columns:1fr;grid-template-rows:34px 15px;
+    align-content:center!important;align-items:center!important;justify-items:center!important;
+    row-gap:2px!important;min-height:58px!important;height:58px!important;
+    width:100%;padding:4px 0!important;margin:0!important;
+    transform:none!important;border-radius:18px!important;
+    font-size:11px!important;line-height:1.1!important;color:var(--muted);
+    background:transparent!important;
+  }
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab .ico{grid-row:1;grid-column:1;width:21px!important;height:21px!important;align-self:center;justify-self:center;}
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab span:not(.notification-dot):not(.nx-home-emblem){grid-row:2;grid-column:1;display:block;align-self:center;font-size:11px!important;line-height:1.1!important;white-space:nowrap;text-align:center;}
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab.active{color:var(--nx-accent-text,var(--accent-label))!important;background:color-mix(in srgb,var(--accent) 13%,transparent)!important;}
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab.nx-home-tab.active{background:color-mix(in srgb,var(--accent) 10%,transparent)!important;}
+  .app .mobile-bottom.nx-center-dock .nx-home-emblem{
+    grid-row:1;grid-column:1;place-self:center;
+    width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;
+    border-radius:12px!important;transform:none!important;
+    border:1px solid color-mix(in srgb,var(--accent) 26%,var(--line));
+    background:color-mix(in srgb,var(--accent) 8%,var(--paper));
+    box-shadow:inset 0 1px rgba(255,255,255,.08)!important;
+  }
+  .app .mobile-bottom.nx-center-dock .nx-home-emblem:after{display:none!important;}
+  .app .mobile-bottom.nx-center-dock .nx-home-emblem .nexus-brand-icon{width:24px!important;height:24px!important;max-width:24px!important;max-height:24px!important;}
+  .app .mobile-bottom.nx-center-dock .nx-home-tab.active .nx-home-emblem{border-color:color-mix(in srgb,var(--accent) 70%,white);background:color-mix(in srgb,var(--accent) 15%,var(--paper));box-shadow:0 0 14px rgba(var(--accent-rgb),.15),inset 0 1px rgba(255,255,255,.12)!important;transform:none!important;}
+  .app .mobile-bottom.nx-center-dock .nx-home-label{font-size:11px!important;line-height:1!important;min-height:0!important;font-weight:730;}
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab .notification-dot{grid-column:1;grid-row:1;top:5px!important;right:calc(50% - 19px)!important;}
+  .app .mobile-bottom.nx-center-dock .nx-mobile-shift-time{font-size:10px!important;font-variant-numeric:tabular-nums;}
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  .app .mobile-bottom.nx-center-dock .nx-dock-tab:active{transform:scale(.96)!important;}
+  .app .mobile-bottom.nx-center-dock .nx-home-tab:active .nx-home-emblem{transform:scale(.94)!important;}
+}
+@media(max-width:540px){
+ /* Keep working cards compact without sacrificing tap target sizes. */
+ .app .main .card,.app .main .ops-card{padding:14px!important;border-radius:16px;}
+ .app .main .card-head{margin-bottom:12px!important;gap:8px;}
+ .app .main .card-sub{margin-top:4px!important;line-height:1.42!important;}
+ .app .main .item-row,.app .main .task-row{padding-top:10px;padding-bottom:10px;}
+ .app .main .ccu-task-item{padding-block:10px!important;}
+ .app .main .metric{min-height:106px;padding:13px;}
+ .app .main .metric label{min-height:0!important;margin-bottom:7px;}
+ .app .main .metric small{margin-top:3px;line-height:1.3!important;}
+ .app .main .card-head .btn{min-height:40px;}
+}
+@media(max-width:360px){
+ .app .mobile-bottom.nx-center-dock{padding-inline:3px!important;margin-inline:7px!important;}
+ .app .hero:has(.nx-greeting-mobile) h1{font-size:22px!important;}
+ .app .hero:has(.nx-greeting-mobile) .actions button[data-action="quick-create"]{padding-inline:9px!important;}
+ .app .main:has(.nx-greeting-mobile) .metric{padding-inline:10px!important;}
+ .app .ccm-focus .ccm-focus-copy strong{font-size:14px!important;}
+}
+@media(prefers-reduced-motion:reduce){
+ .app .mobile-bottom.nx-center-dock *, .app .ccm-focus *,
+ .app .mobile-bottom.nx-center-dock,.app .ccm-focus {transition:none!important;animation:none!important;}
+}
+
+
+/* Nexus Mobile Density v1 (source: nexus-mobile-density.css) */
+/* Nexus Mobile Density v1 | 24 Nov 2026
+   Common widths, consistent status alignment and one/two-line action rhythms.
+   Scoped to the existing app and <=720px, leaving desktop and behavior intact. */
+@media (max-width:720px) {
+  .app .main {padding-inline: max(12px, env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));}
+  .app .card {min-width:0; padding:clamp(14px,3.8vw,19px); border-radius:17px;}
+  .app .card-head {gap:9px; margin-bottom:12px; align-items:center;}
+  .app .card-head h2,.app .card h2 {font-size:16px;line-height:1.3;}
+  .app .card-sub {font-size:12px;line-height:1.4;margin-top:3px;}
+  .app .item-row {min-width:0;}
+  .app .row-info {min-width:0!important;overflow-wrap:anywhere;}
+  .app .row-info b {font-size:13px;line-height:1.35;}
+  .app .row-info small {font-size:11.5px;line-height:1.4;}
+  .app .btn.small {min-height:38px;font-size:12px;padding:8px 11px;}
+  .app .pill.status-pill {width:100px;min-width:100px;max-width:100px;min-height:30px;display:inline-flex;justify-content:center;align-items:center;text-align:center;white-space:nowrap;font-size:11px;padding:5px 7px;}
+
+  /* A single status lane: profile, title and membership status never stack. */
+  .app .nx-people-directory .nx-directory-row {
+    display:grid; grid-template-columns:36px minmax(0,1fr) 100px;
+    align-items:center;gap:8px;padding:12px 0;min-height:64px;
+  }
+  .app .nx-directory-row .avatar {width:34px;height:34px;margin:0;}
+  .app .nx-directory-row .row-info {grid-column:2;flex-basis:auto!important;}
+  .app .nx-directory-row>.status-pill,.app .nx-directory-row>.pill {grid-column:3;justify-self:end;margin:0;}
+  .app .nx-directory-row .row-info small {display:block;white-space:normal;overflow-wrap:anywhere;}
+  .app .nx-people-directory .card-head>.btn {white-space:nowrap;flex:none;}
+
+  /* Work approvals, leave review: status top-right, two side-by-side actions below. */
+  .app .ops-card .nx-action-row {
+    display:grid!important;grid-template-columns:32px minmax(0,1fr) 100px;
+    gap:8px 9px;align-items:center;min-height:0;padding:12px 0;
+  }
+  .app .nx-action-row>.miniicon {grid-column:1;grid-row:1;width:32px;height:32px;}
+  .app .nx-action-row>.row-info {grid-column:2;grid-row:1;flex-basis:auto!important;min-width:0!important;}
+  .app .nx-action-row>.pill {grid-column:3;grid-row:1;margin:0!important;justify-self:end;}
+  .app .nx-action-row>.ops-actions {grid-column:2/-1;grid-row:2;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0!important;justify-self:stretch;}
+  .app .nx-action-row>.ops-actions .btn {min-width:0;width:100%;min-height:38px;font-size:12px;padding:7px 5px;white-space:normal;line-height:1.2;}
+  .app .nx-action-row>.ops-actions .btn:first-child {background:color-mix(in srgb,var(--blue) 11%,var(--paper));border-color:color-mix(in srgb,var(--blue) 38%,var(--line));color:var(--text);}
+  .app .nx-action-row .row-info small {font-size:11px;}
+
+  /* Review conversations: status and completion remain within their row. */
+  .app .item-row:has(.nx-review-controls) {display:grid!important;grid-template-columns:32px minmax(0,1fr) auto;gap:8px;align-items:center; padding:12px 0;}
+  .app .item-row:has(.nx-review-controls) .miniicon {grid-column:1;width:32px;height:32px;}
+  .app .item-row:has(.nx-review-controls) .row-info {grid-column:2;flex-basis:auto!important;}
+  .app .nx-review-controls {grid-column:3;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;min-width:0;}
+  .app .nx-review-controls .pill.status-pill {width:95px;min-width:95px;max-width:95px;}
+  .app .nx-review-controls .btn {min-width:0;min-height:34px;padding:7px 9px;}
+
+  /* Match recommendations: score on same line, reservation controls below. */
+  .app .cc10-matchrow {display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center;gap:7px 10px;padding:11px 0;}
+  .app .cc10-matchrow>div:first-child {grid-column:1;grid-row:1;min-width:0;}
+  .app .cc10-matchrow .cc10-score {grid-column:2;grid-row:1;white-space:nowrap;}
+  .app .cc10-matchrow .cc10-inline {grid-column:1/-1;grid-row:2;margin:0;display:flex;gap:8px;align-items:flex-end;width:100%;min-width:0;}
+  .app .cc10-matchrow .cc10-inline .cc10-field {flex:1;min-width:0;max-width:155px;}
+  .app .cc10-matchrow .cc10-inline .btn {min-height:40px;white-space:nowrap;flex-shrink:0;}
+  .app .cc10-matchrow .cc10-inline input {width:100%;min-width:0;}
+
+  /* Job billing: keep Prepare draft beside each client, not on a third line. */
+  .app .nx-billing-row {display:grid!important;grid-template-columns:32px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:0;padding:12px 0;}
+  .app .nx-billing-row .miniicon {grid-column:1;width:32px;height:32px;}
+  .app .nx-billing-row .row-info {grid-column:2;flex-basis:auto!important;}
+  .app .nx-billing-row>.btn {grid-column:3;margin:0;white-space:nowrap;min-height:36px;padding:7px 9px;}
+  .app .nx-billing-row .row-info small {overflow-wrap:anywhere;}
+
+  /* Clock grid: one compact two-line tile per city. */
+  .app .world-clock-grid {grid-template-columns:1fr;gap:8px;}
+  .app .world-clock-tile {
+    display:grid!important; grid-template-columns:minmax(0,1fr) auto!important;
+    grid-template-rows:auto auto!important;align-items:center!important;
+    gap:1px 8px!important;min-height:70px!important;padding:10px 13px!important;
+  }
+  .app .world-clock-tile .clock-tile-top {grid-column:1!important;grid-row:1!important;display:flex;justify-content:flex-start;gap:9px;align-items:baseline;}
+  .app .world-clock-tile .world-clock-digits {grid-column:2!important;grid-row:1!important;text-align:right;font-size:clamp(19px,5.5vw,24px)!important;line-height:1.15;white-space:nowrap;}
+  .app .world-clock-tile .world-clock-date {grid-column:1!important;grid-row:2!important;line-height:1.3;}
+  .app .world-clock-tile .world-clock-zone {grid-column:2!important;grid-row:2!important;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:10px;}
+
+  /* Workday: reduce oversized timer card, preserve both controls. */
+  .app .ops-hero {grid-template-columns:minmax(0,1fr)!important;gap:12px!important;padding:17px!important;border-radius:18px!important;}
+  .app .ops-hero>div:first-child {display:flex;flex-wrap:wrap;gap:7px;min-width:0;}
+  .app .ops-hero .eyebrow,.app .ops-hero h2,.app .ops-hero p {flex:0 0 100%;}
+  .app .ops-hero h2 {font-size:clamp(22px,5.5vw,27px)!important;letter-spacing:-.04em;margin:0;}
+  .app .ops-hero p {margin:0 0 4px!important;font-size:12px;line-height:1.45;}
+  .app .ops-hero .btn {min-width:0;min-height:39px;white-space:normal;font-size:11px;padding:8px 10px;line-height:1.15;}
+  .app .ops-hero .btn.primary {flex:1.3;}
+  .app .ops-hero .btn:not(.primary) {flex:1;}
+  .app .ops-shiftclock {display:flex!important;flex-direction:row;align-items:center;justify-content:center;gap:10px!important;padding:10px 11px!important;min-height:59px;border-radius:12px;max-width:100%;}
+  .app .ops-shiftclock .ico {width:18px;height:18px;flex:none;}
+  .app .ops-shiftclock b {font-size:clamp(21px,6vw,28px)!important;letter-spacing:-.035em;}
+  .app .ops-shiftclock span {font-size:10px;line-height:1.25;max-width:86px;}
+  .app .ops-card .nx-shift-task {display:grid;grid-template-columns:30px minmax(0,1fr) 100px;gap:7px;align-items:center;flex-wrap:nowrap;}
+  .app .nx-shift-task .miniicon {width:30px;height:30px;}
+  .app .nx-shift-task .row-info {flex-basis:auto!important;}
+  .app .nx-shift-task>.pill {margin:0!important;justify-self:end;}
+
+  /* Client success capability tiles: scroll horizontally rather than tall 3-row stack. */
+  .app .feature-tiles {display:grid;grid-auto-flow:column;grid-auto-columns:min(78vw,295px);grid-template-columns:none!important;gap:10px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;padding:2px 2px 12px;scrollbar-width:thin;}
+  .app .feature-tile {scroll-snap-align:start;padding:14px;min-height:102px;border-radius:14px;}
+  .app .feature-tile b {font-size:13px;}
+  .app .feature-tile p {font-size:12px;line-height:1.45;margin:6px 0 0;}
+}
+@media(max-width:360px){
+  .app .nx-people-directory .nx-directory-row {grid-template-columns:31px minmax(0,1fr) 87px;gap:6px;}
+  .app .nx-directory-row>.pill,.app .nx-action-row>.pill {width:87px;min-width:87px;max-width:87px;font-size:10px;}
+  .app .ops-card .nx-action-row {grid-template-columns:28px minmax(0,1fr) 87px;gap:6px;}
+  .app .item-row:has(.nx-review-controls) {grid-template-columns:27px minmax(0,1fr);}
+  .app .nx-review-controls {grid-column:2;justify-content:flex-start;}
+  .app .nx-billing-row {grid-template-columns:28px minmax(0,1fr);}
+  .app .nx-billing-row>.btn {grid-column:2;justify-self:start;min-height:36px;}
+}
+@media(prefers-reduced-motion:reduce){
+ .app .feature-tiles {scroll-behavior:auto!important;}
+}
+
