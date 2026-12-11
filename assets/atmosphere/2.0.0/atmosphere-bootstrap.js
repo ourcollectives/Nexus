@@ -1,0 +1,2 @@
+/* Atmosphere SDK 1.0 — load synchronously in head before styles. */
+(function(){var r=document.documentElement,p={},product=r.getAttribute('data-at-product')||'default';try{p=JSON.parse(localStorage.getItem('collectives.atmosphere.v1:'+product)||localStorage.getItem('collectives.atmosphere.appearance.v1')||'{}')||{}}catch(e){}var t=p.appearance; if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.dataset.theme=t;r.style.colorScheme=t;})();

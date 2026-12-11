@@ -1,0 +1,32 @@
+/* Orbit & constellation layer — quiet, deterministic and accessible. */
+.atlas-hero{isolation:isolate}
+.nexus-sky{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.86;overflow:hidden;mask-image:linear-gradient(to bottom,transparent 0%,black 10%,black 79%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0%,black 10%,black 79%,transparent 100%)}
+.nexus-sky::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 43% 37% at 49% 54%,rgba(139,81,245,.05),transparent 85%);pointer-events:none}
+.nexus-sky canvas{width:100%;height:100%;display:block;opacity:.84;transform:translate3d(0,0,0);animation:nx-sky-breathe 15s ease-in-out infinite alternate}
+@keyframes nx-sky-breathe{from{opacity:.64;transform:translate3d(0,0,0)}to{opacity:.92;transform:translate3d(0,-8px,0)}}
+.atlas-hero-heading,.atlas-stage,.atlas-selection,.atlas-footer{z-index:1;position:relative}
+.nx-orbit-path{position:absolute;z-index:6;left:50%;top:50%;width:0;height:0;pointer-events:none;transform-origin:0 0;animation:nx-orbit-around 26s linear infinite;--nx-travel-radius:clamp(135px,16vw,198px)}
+.nx-orbit-traveler{width:33px;height:33px;position:absolute;left:var(--nx-travel-radius);top:0;transform:translate(-50%,-50%);display:grid;place-items:center;pointer-events:auto;border-radius:50%;color:#B99DFF;background:color-mix(in srgb,var(--paper) 85%,transparent);border:1px solid #8B51F574;box-shadow:0 0 16px #8B51F528,0 0 28px #8B51F514;transition:background .18s,border-color .18s,box-shadow .18s}
+.nx-orbit-traveler svg{height:19px;width:19px;filter:drop-shadow(0 0 5px #8B51F5A0)}
+.nx-orbit-traveler span{position:absolute;left:calc(100% + 8px);white-space:nowrap;top:50%;transform:translateY(-50%);color:var(--sub);font-size:11px;letter-spacing:.035em;background:var(--paper);padding:4px 7px;border:1px solid var(--line);border-radius:6px;opacity:0;transition:opacity .15s}
+.nx-orbit-traveler:hover,.nx-orbit-traveler:focus-visible{background:var(--surface);border-color:#A98EFF;box-shadow:0 0 20px #8B51F542}
+.nx-orbit-traveler:hover span,.nx-orbit-traveler:focus-visible span{opacity:1}
+@keyframes nx-orbit-around{to{transform:rotate(360deg)}}
+:root[data-theme=light] .nexus-sky{opacity:.32}:root[data-theme=light] .nx-orbit-traveler{background:#fff;color:#7442D0}
+/* A small authentic ecosystem mark, not a competing parent brand header. */
+.collectives-access img{width:28px;height:28px;object-fit:contain}
+.hero-demo-action{flex-wrap:wrap;row-gap:12px}
+.hero-demo-action .hero-pwa-link{display:inline-flex;align-items:center;gap:8px;color:var(--sub);border-bottom:1px solid var(--line);padding-bottom:4px;font-size:13px;font-weight:500;white-space:nowrap}
+.hero-demo-action .hero-pwa-link:hover{color:var(--text)}
+.hero-demo-action .hero-pwa-link svg{width:15px;height:15px}
+.header-signin{display:inline-flex;align-items:center;justify-content:center}
+.demo-framefoot-links{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.demo-framefoot-links a{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--sub)}.demo-framefoot-links a:first-child{color:var(--text)}.demo-framefoot-links svg{width:16px;height:16px}
+.nx-final-actions{display:flex;align-items:center;gap:20px;flex-wrap:wrap}.nx-back-top{font-size:13px;color:var(--sub)}
+@media(max-width:720px){.nx-orbit-path{--nx-travel-radius:clamp(112px,36vw,156px)}.nx-orbit-traveler{width:27px;height:27px}.nx-orbit-traveler svg{width:15px;height:15px}.nexus-sky{opacity:.76}.hero-demo-action .hero-pwa-link{font-size:12px}}
+@media(max-width:385px){.nx-orbit-path{--nx-travel-radius:108px}}
+:root[data-at-static=true] .nexus-sky canvas,:root[data-at-static=true] .nx-orbit-path,body.nexus-eco .nexus-sky canvas,body.nexus-eco .nx-orbit-path{animation:none!important}
+:root[data-at-static=true] .nx-orbit-path,body.nexus-eco .nx-orbit-path{transform:rotate(-40deg)}
+@media(prefers-reduced-motion:reduce){.nexus-sky canvas,.nx-orbit-path{animation:none!important}.nx-orbit-path{transform:rotate(-40deg)}}
+
+@media(max-width:375px){.header-inner>.header-actions>.header-signin{display:none}.header-inner{gap:6px}}

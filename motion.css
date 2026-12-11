@@ -1,0 +1,29 @@
+/* Nexus Motion System v4 · preserve all approved brand geometry */
+:root{--nx-motion-ease:cubic-bezier(.22,1,.36,1);--nx-motion-fast:180ms;--nx-motion-page:260ms;--nx-motion-depth:340ms;}
+.demo-pane{animation:none;}
+@keyframes nx-web-focus-enter{from{opacity:0;filter:blur(5px);transform:translateY(7px)}to{opacity:1;filter:blur(0);transform:none}}
+@keyframes nx-web-focus-old{to{opacity:0;filter:blur(2px);transform:translateY(-3px)}}
+@keyframes nx-web-depth-enter{from{opacity:0;filter:blur(5px);transform:scale(1.018)}to{opacity:1;filter:blur(0);transform:none}}
+@keyframes nx-web-depth-old{to{opacity:0;filter:blur(3px);transform:scale(.985)}}
+@keyframes nx-web-dialog{from{opacity:0;filter:blur(4px);transform:translateY(10px) scale(.985)}to{opacity:1;filter:blur(0);transform:none}}
+@keyframes nx-web-orbit{from{opacity:0;clip-path:circle(0 at 50% 50%);transform:scale(.98)}to{opacity:1;clip-path:circle(90% at 50% 50%);transform:scale(1)}}
+@media(prefers-reduced-motion:no-preference){
+ #atlasSelection{view-transition-name:nx-atlas-selection}
+ #demoFrame{view-transition-name:nx-demo-collective}
+ .demo-pane:not([hidden]){view-transition-name:nx-demo-pane}
+ :root[data-nx-website-transition]::view-transition-old(root),
+ :root[data-nx-website-transition]::view-transition-new(root){animation:none!important}
+ :root[data-nx-website-transition="page"]::view-transition-old(nx-demo-pane){animation:nx-web-focus-old 130ms ease-in both!important}
+ :root[data-nx-website-transition="page"]::view-transition-new(nx-demo-pane){animation:nx-web-focus-enter 260ms var(--nx-motion-ease) both!important}
+ :root[data-nx-website-transition="collective"]::view-transition-old(nx-atlas-selection),
+ :root[data-nx-website-transition="collective"]::view-transition-old(nx-demo-collective){animation:nx-web-depth-old 160ms ease-in both!important}
+ :root[data-nx-website-transition="collective"]::view-transition-new(nx-atlas-selection),
+ :root[data-nx-website-transition="collective"]::view-transition-new(nx-demo-collective){animation:nx-web-depth-enter 340ms var(--nx-motion-ease) both!important}
+ .demo-pane.nx-web-fallback{animation:nx-web-focus-enter 260ms var(--nx-motion-ease) both}
+ .atlas-selection.nx-web-fallback,#demoFrame.nx-web-fallback{animation:nx-web-depth-enter 340ms var(--nx-motion-ease) both}
+ .detail-dialog[open] .dialog-card{animation:nx-web-dialog 280ms var(--nx-motion-ease) both}
+ .detail-dialog[open]:has(#dialogTitle) .dialog-card{animation:nx-web-dialog 280ms var(--nx-motion-ease) both}
+ .orbit-art.in-view .orbit-center{animation:nx-web-orbit 380ms var(--nx-motion-ease) both}
+}
+@media(prefers-reduced-motion:reduce){.demo-pane,.atlas-selection,#demoFrame,.detail-dialog .dialog-card,.orbit-art .orbit-center{animation:none!important;transition:none!important;}}
+:root[data-at-static="true"] :is(.demo-pane,.atlas-selection,#demoFrame,.detail-dialog .dialog-card,.orbit-art .orbit-center){animation:none!important;transition:none!important;}

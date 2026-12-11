@@ -1,0 +1,72 @@
+/* Nexus Focus Pull — page-level blur to sharp, supplementing Motion v4.
+   No extra theme controller: Atmosphere owns settings and reduced-motion state. */
+
+/* Remove visual clutter above the hero and give the exact requested title two stable lines. */
+.atlas-hero{padding-top:clamp(24px,3vw,44px)}
+.atlas-hero-heading{padding-top:clamp(20px,3vw,44px)}
+.atlas-hero h1{max-width:1200px}
+.atlas-hero h1 > span{display:block}
+
+/* Breathing space AFTER Orbit / Shared Intelligence, before the live selection panel.
+   The caption remains inside the stage so it cannot collide with other sections. */
+.atlas-stage{margin-bottom:clamp(64px,7.5vw,100px)}
+.atlas-core-note{bottom:2px}
+.atlas-selection{margin-top:0}
+
+/* Progressive enhancement: in the absence of JS, content is visible. */
+:root:not(.nx-motion-ready) [data-reveal]{opacity:1;transform:none;filter:none}
+:root.nx-motion-ready [data-reveal]{
+  filter:blur(0);opacity:1;
+  transition:opacity 600ms cubic-bezier(.22,1,.36,1),
+             transform 600ms cubic-bezier(.22,1,.36,1),
+             filter 600ms cubic-bezier(.22,1,.36,1);
+}
+:root.nx-motion-ready [data-reveal]:not(.in-view){
+  opacity:0;transform:translateY(12px);filter:blur(6px);
+}
+
+/* One purposeful opening focus pull: no blur on the logo, buttons or interactive controls. */
+@keyframes nx-hero-focus{
+ from{opacity:0;filter:blur(7px);transform:translateY(10px)}
+ to{opacity:1;filter:blur(0);transform:translateY(0)}
+}
+@media (prefers-reduced-motion:no-preference){
+ :root:not([data-at-static="true"]) .atlas-hero-heading .atlas-overline{
+   animation:nx-hero-focus 560ms cubic-bezier(.22,1,.36,1) both;
+ }
+ :root:not([data-at-static="true"]) .atlas-hero-heading h1{
+   animation:nx-hero-focus 700ms 70ms cubic-bezier(.22,1,.36,1) both;
+ }
+ :root:not([data-at-static="true"]) .atlas-hero-heading > p:last-of-type{
+   animation:nx-hero-focus 620ms 170ms cubic-bezier(.22,1,.36,1) both;
+ }
+}
+
+/* Predictable spacing in the smaller Atlas composition. */
+@media(max-width:720px){
+ .atlas-hero{padding-top:24px}
+ .atlas-hero-heading{padding-top:10px}
+ .atlas-hero h1 > span{display:block}
+ .atlas-stage{margin:12px auto clamp(55px,11vw,75px)}
+ .atlas-core-note{bottom:42px}
+}
+@media(max-width:385px){
+ .atlas-stage{margin-bottom:56px}
+}
+
+/* Honor both OS-level and Atmosphere settings. Never hide content in accessible modes. */
+@media(prefers-reduced-motion:reduce){
+ :root [data-reveal],:root [data-reveal]:not(.in-view),
+ .atlas-hero-heading .atlas-overline,.atlas-hero-heading h1,.atlas-hero-heading > p:last-of-type{
+  opacity:1!important;filter:none!important;transform:none!important;
+  animation:none!important;transition:none!important;
+ }
+}
+:root[data-at-static="true"] [data-reveal],
+:root[data-at-static="true"] [data-reveal]:not(.in-view),
+:root[data-at-static="true"] .atlas-hero-heading .atlas-overline,
+:root[data-at-static="true"] .atlas-hero-heading h1,
+:root[data-at-static="true"] .atlas-hero-heading > p:last-of-type{
+ opacity:1!important;filter:none!important;transform:none!important;
+ animation:none!important;transition:none!important;
+}
