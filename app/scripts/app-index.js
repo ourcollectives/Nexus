@@ -1873,6 +1873,7 @@ document.addEventListener('change',e=>{
  for(const [datasetKey,field] of Object.entries(selects)){if(e.target.dataset[datasetKey]!==undefined){ui[field]=e.target.value;render();return;}}
  if(e.target.dataset.v8Check!==undefined){v8LifecycleToggle(e.target);return;}if(e.target.id==='lunch-length'){lunchMinutes=Number(e.target.value);if(![30,45,60].includes(lunchMinutes))lunchMinutes=60;try{localStorage.setItem(LUNCH_KEY,String(lunchMinutes))}catch{}render();toast('Lunch target updated to '+lunchMinutes+' minutes.');return}if(e.target.dataset.reportPeriod!==undefined){ui.period=e.target.value;render()}if(e.target.dataset.checkTask){if(ui.teamMode&&!navigator.onLine){toast('Reconnect before changing shared tasks.');render();return}let t=state.tasks.find(x=>x.id===e.target.dataset.checkTask);if(!t)return;if(ui.role==='client')return;let next=e.target.checked?'Done':'To do';persistRecord('tasks',{...t,status:next});if(next==='Done'){fireRule('Task completed',t.workspace);notifyWorkflow(`Completed task: ${t.title}`,'My Work',{workspace:t.workspace,audience:'management',sourceId:t.id});}syncProjectProgress(t.projectId);if(next==='Done'&&t.title.startsWith('Client revision: ')){const proj=state.projects.find(p=>p.id===t.projectId);if(proj&&!state.approvals.some(a=>a.type==='Deliverable'&&a.ref===proj.id&&a.status==='Pending')){const approval={id:uid(),title:`Revised deliverable · ${proj.name}`,type:'Deliverable',ref:proj.id,status:'Pending',requester:proj.owner,date:today(),workspace:proj.workspace,version:state.approvals.filter(a=>a.type==='Deliverable'&&a.ref===proj.id).length+1};persistRecord('approvals',approval);auditHandoff(`Revised deliverable ready for review: ${proj.name}`,'Files & Approvals',{audience:'client',clientId:proj.clientId,workspace:proj.workspace,sourceId:approval.id,ackRequired:true});}}eventLog(`Task marked ${next.toLowerCase()}: ${t.title}`,t.workspace);render()}});
 document.addEventListener('submit',e=>{
+  if(e.target.dataset.inquiryEditor){e.preventDefault();void cc11SaveInquiry(e.target);return;}
   if(e.target.dataset.cc11Form){e.preventDefault();void cc11StaffForm(e.target);return;}if(e.target.dataset.cc10){e.preventDefault();cc10Form(e.target);return;}
  if(e.target.id==='cc14-application-form'){e.preventDefault();cc14SubmitApplication(e.target);return;}
  if(e.target.id==='cc14-location-form'){e.preventDefault();cc14SubmitLocation(e.target);return;}
@@ -1940,6 +1941,7 @@ for(const row of rec.data||[]){if(fresh[row.kind]&&row.payload&&typeof row.paylo
 async function cloudInit(){if(!(CONFIG.supabaseUrl&&CONFIG.supabasePublishableKey)){render();return}
  try{const pkg=await import('https://esm.sh/@supabase/supabase-js@2.49.4');supabase=pkg.createClient(CONFIG.supabaseUrl,CONFIG.supabasePublishableKey,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
   supabase.auth.onAuthStateChange((event,session)=>{
+    if(ui.session?.user.id!==session?.user.id)cc11ResetInquiryInbox();
     ui.session=session;
     if(event==='PASSWORD_RECOVERY'){
      cc12State.recoveryPending=true;
@@ -1950,7 +1952,7 @@ async function cloudInit(){if(!(CONFIG.supabaseUrl&&CONFIG.supabasePublishableKe
      setTimeout(cc12PrepareRecovery,0);
      return;
     }
-    if(!session){cc11InquiryInbox={userId:null,rows:[],error:false};cc12State.recoveryPending=false;state=Object.fromEntries(Object.keys(seed()).map(k=>[k,[]]));ui.teamMode=false;ui.orgId=null;ui.member=null;directory=[];cc12State.mode='login';render();return;}
+    if(!session){cc12State.recoveryPending=false;state=Object.fromEntries(Object.keys(seed()).map(k=>[k,[]]));ui.teamMode=false;ui.orgId=null;ui.member=null;directory=[];cc12State.mode='login';render();return;}
     if(!cc12State.recoveryPending)setTimeout(loadMembership,0);
    });
   const {data:{session}}=await supabase.auth.getSession();ui.session=session;if(session)await loadMembership();else render();
@@ -2052,6 +2054,18 @@ const cc11Sites=[
 ];
 ui.cc11Sites=[];ui.cc11Jobs=[];ui.cc11RequestCount=0;ui.cc11Error='';
 let cc11InquiryInbox={userId:null,rows:[],error:false};
+const cc11InquiryUi={filter:'open',page:0,opened:null,drafts:new Map(),pending:new Set(),request:0};
+const cc11InquiryPageSize=30;
+const cc11InquiryStatuses=['New','Contacted','Qualified','Closed'];
+const cc11InquiryTeams=['All Collectives','Job Collective','Code Collective','Creative Collective'];
+const cc11InquiryTeamName=workspace=>workspace==='All Collectives'?'Collectives HQ':workspace+'s';
+function cc11ResetInquiryInbox(){
+ cc11InquiryUi.request++;
+ cc11InquiryInbox={userId:null,rows:[],error:false};
+ Object.assign(cc11InquiryUi,{filter:'open',page:0,opened:null});
+ cc11InquiryUi.drafts.clear();
+ cc11InquiryUi.pending.clear();
+}
 const cc11Title=id=>id==='hq'?'Collectives HQ':(cc11Sites.find(s=>s.id===id)?.name||'Website');
 const cc11Collective=id=>({job:'Job Collective',code:'Code Collective',creative:'Creative Collective'})[id]||'Job Collective';
 function cc11Integrations(){
@@ -2065,7 +2079,7 @@ function cc11Integrations(){
  const active=ui.cc11Sites.filter(s=>s.enabled).length;
  const label=ui.teamMode?'Authenticated staging session':'Preview, no external connections';
  return `<div class="cc11-wrap"><div class="cc11-head"><div><span class="eyebrow">MANAGEMENT · WEBSITE INTEGRATIONS</span><h2>Website connections</h2><p>Publish approved vacancies and route external inquiries to authorized workflows. Connect stays the private system of record.</p></div><span class="cc11-stage">${ui.teamMode?'STAGING DATA':'PREVIEW ONLY'}</span></div>
- <div class="metrics">${metric('Websites',cc11Sites.length,'Our Collectives and division sites','folder')}${metric('Connected websites',active,'Verified staging configuration','check')}${metric('Public job openings',ui.teamMode?ui.cc11Jobs.filter(x=>x.status==='published').length:state.jobPosts.filter(x=>x.status==='Publish-ready').length,'Approved listings only','briefcase')}${metric('Website inquiries',ui.teamMode&&!cc11InquiryInbox.error?ui.cc11RequestCount:'—','Inquiries visible to your account','message')}</div>
+ <div class="metrics">${metric('Websites',cc11Sites.length,'Our Collectives and division sites','folder')}${metric('Connected websites',active,'Verified staging configuration','check')}${metric('Public job openings',ui.teamMode?ui.cc11Jobs.filter(x=>x.status==='published').length:state.jobPosts.filter(x=>x.status==='Publish-ready').length,'Approved listings only','briefcase')}${metric('Website inquiries',ui.teamMode&&!cc11InquiryInbox.error?ui.cc11RequestCount:'—','Inquiries in the selected queue','message')}</div>
  <div class="cc11-sitegrid">${rows}</div>${cc11WebsiteInquiries()}<div class="grid2 cc11-bottom"><section class="card"><div class="card-head"><div><h2>Integration map</h2><p class="card-sub">Information flows through protected endpoints, not shared admin accounts.</p></div></div><div class="cc11-flow">${[['Public websites','Approved vacancies and scoped forms'],['Edge functions','Origin + Turnstile verification and validation'],['Supabase RLS','Four verified roles, separated client data'],['Collective Connect','Recruitment, delivery, approvals, messaging'],['Collective Orbit','Approved assistance only']].map(([a,b],i)=>`<div class="cc11-step"><span>${i+1}</span><div><b>${esc(a)}</b><small>${esc(b)}</small></div></div>`).join('')}</div></section>
  <section class="card"><div class="card-head"><div><h2>Launch prerequisites</h2><p class="card-sub">None of these are automatically complete just because an HTML preview works.</p></div></div><div class="cc11-checklist">${[['Dedicated staging project','Requires migration, auth and test accounts'],['Verified site origins','Use each real website domain in Edge secrets'],['Publishing approvals','Management MFA and published-status check'],['Private intake','Turnstile and restricted applicant records'],['Four-role access tests','Separate Management, HR, Client and VA accounts'],['Backups and restore','Recovery must be verified before production']].map(([a,b])=>`<div class="cc11-check"><span>${ic('shield')}</span><div><b>${esc(a)}</b><small>${esc(b)}</small></div></div>`).join('')}</div><button type="button" class="btn primary" data-action="cc11-refresh">${ic('refresh')} Refresh connection status</button></section></div>
  <div class="cc11-footnote">${ic('alert')} ${esc(label)}. ${ui.cc11Error?esc(ui.cc11Error):'Inquiry intake status is shown separately for each website.'}</div></div>`;
@@ -2077,29 +2091,179 @@ function cc11LiveJobs(){
  const rows=jobs.map(j=>`<div class="cc10-item cc10-jobrow"><div><b>${esc(j.title)}</b><small>${esc(cc11Title(j.collective))} · ${esc(j.currency)} ${Number(j.salary_min).toLocaleString()}–${Number(j.salary_max).toLocaleString()} / ${esc(j.pay_interval)} · ${esc(j.location)}</small></div>${cc10Status(j.status)}<div class="cc10-buttons"><button class="btn small" data-action="cc14-open-apply" data-id="${esc(j.id)}">Preview application</button>${j.status==='draft'?`<button class="btn small" data-cc10-action="review-job" data-id="${esc(j.id)}">Submit for review</button>`:''}${j.status==='in_review'&&ui.role==='management'?`<button class="btn small" data-cc10-action="approve-job" data-id="${esc(j.id)}">Approve with MFA</button>`:''}${j.status==='approved'&&ui.role==='management'?`<button class="btn small" data-cc10-action="publish-job" data-id="${esc(j.id)}">Publish to website</button>`:''}</div></div>`).join('')||empty('No verified jobs yet. Create a draft.');
  return `<div class="cc10-heading"><span class="eyebrow">RECRUITMENT · STAGING DATABASE</span><h2>Job Postings</h2><p>HR drafts jobs, Management approves with MFA, and websites read only published vacancies. All changes are subject to database policies.</p></div><div class="cc14-balanced">${cc10Panel('Create vacancy','Production-shaped shared record. Requires live staging connection.',`<form data-cc10="job" class="cc10-form"><div class="cc10-formgrid">${cc10Field('Job title','title','text','e.g. Executive Virtual Assistant','required maxlength="160"')}${cc10Select('Collective','collective',choices)}${cc10Field('Location / work mode','location','text','Remote · Philippines','required')}${cc10Select('Employment type','employment',`<option value="full-time">Full-time</option><option value="part-time">Part-time</option><option value="contract">Contract</option><option value="project-based">Project-based</option>`)}${cc10Field('Minimum salary','salaryMin','number','30000','min="0" required')}${cc10Field('Maximum salary','salaryMax','number','45000','min="0" required')}${cc10Select('Currency','currency','<option>PHP</option><option>USD</option>')}${cc10Select('Pay interval','interval','<option value="monthly">Monthly</option><option value="hourly">Hourly</option><option value="annual">Annual</option>')}${cc10Field('Secure application URL','applyUrl','url','https://your-website.example/apply','required')}${cc10Field('Closing date','closes','date','','')}</div><label class="cc10-field"><span>Job description</span><textarea name="description" required minlength="20" maxlength="12000" placeholder="Position outcomes, responsibilities, team, schedule"></textarea></label><label class="cc10-field"><span>Qualifications</span><textarea name="requirements" placeholder="Experience, tools, skills, language"></textarea></label><label class="cc10-field"><span>Benefits</span><textarea name="benefits" placeholder="Only benefits you actually provide"></textarea></label><div class="cc10-formfoot">${cc10Button('Save shared draft')}</div></form>`)}${cc10Panel('Screening question builder','Shown to applicants before submission.',cc14QuestionUI())}${cc10Panel('Approval and publishing','Jobs remain private until Management approves and publishes.',`<div class="cc10-items">${rows}</div><div class="cc14-applicant-stat"><span>Applications received (scoped to this HR account)</span><strong>${(ui.cc14StageApplications||[]).length}</strong></div><div class="cc14-pipeline">${(ui.cc14StageApplications||[]).slice(0,12).map(a=>`<div class="cc14-pipeline-item"><div><strong>${esc(a.full_name)}</strong><small>${esc(a.email)} · ${esc(a.job_id)} · ${esc(a.status)} · File scan: ${esc(a.file_scan_status)}</small></div><span class="badge">${esc(a.file_scan_status==='clean'?'Scanned':'Quarantined')}</span></div>`).join('')||'<div class="cc14-empty">Applications received on the public websites will appear here after verified staging connection.</div>'}</div><div class="cc10-feedactions"><button type="button" class="btn" data-action="cc14-open-apply" data-id="demo-apply-1">Preview applicant form</button></div><p class="cc10-notice">Management approval and publication require an MFA-verified session. This is enforced in the database, not by hiding buttons.</p>`)}</div>`;
 }
+function cc11AssigneeOptions(workspace,selected){
+ const managers=(cc11InquiryInbox.managers||[]).filter(person=>person.workspace===workspace);
+ const unavailable=selected&&!managers.some(person=>person.user_id===selected);
+ return '<option value="">Unassigned</option>'+
+  (unavailable?'<option value="" disabled selected>Previous assignee unavailable</option>':'')+
+  managers.map(person=>`<option value="${esc(person.user_id)}"${selected===person.user_id?' selected':''}>${esc(person.display_name)}</option>`).join('');
+}
+function cc11InquiryCard(lead){
+ const owner=cc11InquiryInbox.canRoute&&lead.workspace==='All Collectives';
+ const converted=lead.status==='Converted';
+ const values=cc11InquiryUi.drafts.get(lead.id)||{
+  status:lead.status,assignee:lead.assigned_to||'',follow_up:lead.follow_up_on||'',
+  route:lead.routed_workspace||'',note:'',version:lead.updated_at
+ };
+ const workspace=values.route||lead.workspace;
+ const source=ui.cc11Sites.find(site=>site.id===lead.website_id)?.display_name||cc11InquiryTeamName(lead.workspace);
+ const assignee=(cc11InquiryInbox.managers||[]).find(person=>person.user_id===lead.assigned_to&&person.workspace===(lead.routed_workspace||lead.workspace));
+ const todayManila=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const overdue=lead.follow_up_on&&lead.follow_up_on<todayManila&&!['Closed','Converted'].includes(lead.status);
+ const notes=(lead.inquiry_notes||[]).slice().reverse().map(note=>`<li style="white-space:pre-wrap;overflow-wrap:anywhere"><strong>${esc(note.author)}</strong> · <time datetime="${esc(note.at)}">${esc(new Date(note.at).toLocaleString())}</time><br>${esc(note.text)}</li>`).join('');
+ const teamOptions=cc11InquiryTeams.slice(1).map(team=>`<option value="${esc(team)}"${team===values.route?' selected':''}>${esc(cc11InquiryTeamName(team))}</option>`).join('');
+ const teamControl=owner?`<label class="cc10-field"><span>Receiving workspace</span><select name="route"><option value="">Collectives HQ</option>${teamOptions}</select></label>`:`<input type="hidden" name="route" value="${esc(values.route)}">`;
+ const deskHint=owner&&workspace!=='All Collectives'&&!(cc11InquiryInbox.managers||[]).some(person=>person.workspace===workspace);
+ return `<details class="card" data-inquiry-card="${esc(lead.id)}"${cc11InquiryUi.opened===lead.id?' open':''}>
+  <summary><strong>${esc(lead.company||lead.contact_name)}</strong> · ${esc(lead.status)} · ${esc(cc11InquiryTeamName(lead.routed_workspace||lead.workspace))}<br><small>${esc(assignee?.display_name||(lead.assigned_to?'Assignee unavailable':'Unassigned'))}${lead.follow_up_on?' · '+(overdue?'Overdue ':'Follow up ')+esc(lead.follow_up_on):''}</small></summary>
+  <p>${esc(lead.contact_name)} · ${esc(lead.email)}<br><small>From ${esc(source)} · ${esc(new Date(lead.created_at).toLocaleDateString())}</small></p>
+  <p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(lead.message||'')}</p>
+  ${notes?`<h3>Internal notes</h3><ul>${notes}</ul>`:''}
+  ${converted||cc11InquiryInbox.optionsError?'':`<form class="cc10-form" data-inquiry-editor="${esc(lead.id)}">
+   <input type="hidden" name="version" value="${esc(values.version)}">
+   <fieldset data-inquiry-fields style="border:0;padding:0;margin:0;min-width:0"${cc11InquiryUi.pending.has(lead.id)?' disabled':''}>
+   <div class="cc10-formgrid">
+    ${teamControl}
+    <label class="cc10-field"><span>Assigned manager</span><select name="assignee">${cc11AssigneeOptions(workspace,values.assignee)}</select></label>
+    <label class="cc10-field"><span>Status</span><select name="status">${cc11InquiryStatuses.map(status=>`<option${status===values.status?' selected':''}>${status}</option>`).join('')}</select></label>
+    <label class="cc10-field"><span>Follow-up date</span><input type="date" name="follow_up" value="${esc(values.follow_up)}"></label>
+   </div>
+   <p data-inquiry-desk role="status"${deskHint?'':' hidden'}>This workspace has no active manager. HQ will keep access to follow up.</p>
+   <label class="cc10-field"><span>Add an internal note</span><textarea name="note" maxlength="1000" rows="2">${esc(values.note)}</textarea></label>
+   </fieldset>
+   <p data-inquiry-feedback role="status"></p>
+   <div class="cc10-formfoot"><button class="btn small" type="button" data-inquiry-reload hidden>Load latest details</button><button class="btn primary" type="submit"${cc11InquiryUi.pending.has(lead.id)?' disabled':''}>Save changes</button></div>
+  </form>`}</details>`;
+}
 function cc11WebsiteInquiries(){
  if(!ui.teamMode||ui.role!=='management'||cc11InquiryInbox.userId!==ui.session?.user.id)return '';
- const {rows,error}=cc11InquiryInbox;
- const entries=error?empty('Inquiries could not be loaded. Refresh connection status to try again.'):rows.length?rows.map(lead=>{
-  const source=ui.cc11Sites.find(site=>site.id===lead.website_id)?.display_name||lead.workspace;
-  const date=new Date(lead.created_at).toLocaleDateString();
-  return `<details class="card"><summary><strong>${esc(lead.company||lead.contact_name)}</strong> · ${esc(source)} · ${esc(lead.status)} · ${esc(date)}</summary><p>${esc(lead.contact_name)} · ${esc(lead.email)}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(lead.message||'')}</p></details>`;
- }).join(''):empty('No website inquiries are visible to your account.');
- return `<section class="card cc11-bottom" aria-label="Website inquiries"><div class="card-head"><div><h2>Website inquiries</h2><p class="card-sub">Latest received inquiries in your permitted workspaces.</p></div></div>${entries}</section>`;
+ const {rows,error,optionsError}=cc11InquiryInbox;
+ const {filter,page}=cc11InquiryUi;
+ const options=[['open','Open inquiries'],['mine','Assigned to me'],['all','All statuses']];
+ const entries=error?empty('Inquiries could not be loaded. Refresh connection status to try again.'):rows.length?rows.map(cc11InquiryCard).join(''):empty('No inquiries in this queue.');
+ const pageLabel=rows.length?`Showing ${page*cc11InquiryPageSize+1}–${page*cc11InquiryPageSize+rows.length} of ${ui.cc11RequestCount}`:'';
+ return `<section class="card cc11-bottom" aria-label="Website inquiries"><div class="card-head"><div><h2>Website inquiries</h2><p class="card-sub">Assign the next action for inquiries in your permitted workspaces.</p></div></div>
+ <label class="cc10-field"><span>Show</span><select id="cc11-inquiry-filter">${options.map(([value,label])=>`<option value="${value}"${filter===value?' selected':''}>${label}</option>`).join('')}</select></label>
+ ${optionsError?'<p role="status">Editing options could not be loaded. Refresh connection status to try again.</p>':''}
+ ${entries}
+ <div class="cc10-formfoot"><small>${pageLabel}</small>
+ ${page>0?'<button class="btn small" type="button" data-inquiry-page="-1">Previous</button>':''}
+ ${(page+1)*cc11InquiryPageSize<ui.cc11RequestCount?'<button class="btn small" type="button" data-inquiry-page="1">Next</button>':''}</div></section>`;
+}
+async function cc11LoadInquiries(){
+ const userId=ui.session?.user.id;
+ if(!userId||!supabase||!ui.teamMode||ui.role!=='management')return;
+ const request=++cc11InquiryUi.request;
+ const {filter,page}=cc11InquiryUi;
+ const start=page*cc11InquiryPageSize;
+ let query=supabase.from('nx_leads').select('id,website_id,workspace,contact_name,email,company,message,status,created_at,updated_at,assigned_to,follow_up_on,routed_workspace,inquiry_notes',{count:'exact'}).not('website_id','is',null);
+ if(filter!=='all')query=query.in('status',['New','Contacted','Qualified']);
+ if(filter==='mine')query=query.eq('assigned_to',userId);
+ const [intakes,options]=await Promise.all([
+  query.order('follow_up_on',{ascending:true,nullsFirst:false}).order('created_at',{ascending:false}).order('id',{ascending:true}).range(start,start+cc11InquiryPageSize-1),
+  supabase.rpc('nx_inquiry_options')
+ ]);
+ if(ui.session?.user.id!==userId||!ui.teamMode||ui.role!=='management'||request!==cc11InquiryUi.request)return;
+ if(!intakes.error&&page>0&&start>=(intakes.count||0)){
+  cc11InquiryUi.page=Math.max(0,Math.ceil((intakes.count||0)/cc11InquiryPageSize)-1);
+  return cc11LoadInquiries();
+ }
+ cc11InquiryInbox={userId,rows:intakes.data||[],error:!!intakes.error,optionsError:!!options.error,
+  managers:options.data?.managers||[],canRoute:options.data?.can_route===true};
+ ui.cc11RequestCount=intakes.count||0;
+}
+function cc11CaptureInquiry(form){
+ const draft=Object.fromEntries(new FormData(form));
+ cc11InquiryUi.drafts.set(form.dataset.inquiryEditor,draft);
+ return draft;
+}
+document.addEventListener('input',event=>{
+ const form=event.target.form;
+ if(form?.dataset.inquiryEditor)cc11CaptureInquiry(form);
+});
+document.addEventListener('change',event=>{
+ if(event.target.id==='cc11-inquiry-filter'){
+  cc11InquiryUi.filter=event.target.value;
+  cc11InquiryUi.page=0;
+  void cc11LoadInquiries().then(()=>{render();document.getElementById('cc11-inquiry-filter')?.focus();});
+  return;
+ }
+ const form=event.target.form;
+ if(!form?.dataset.inquiryEditor||event.target.name!=='route')return;
+ const workspace=event.target.value||'All Collectives';
+ form.elements.namedItem('assignee').innerHTML=cc11AssigneeOptions(workspace,'');
+ form.querySelector('[data-inquiry-desk]').hidden=workspace==='All Collectives'||cc11InquiryInbox.managers.some(person=>person.workspace===workspace);
+ cc11CaptureInquiry(form);
+});
+document.addEventListener('toggle',event=>{
+ const card=event.target;
+ if(!card.dataset?.inquiryCard)return;
+ if(card.open)cc11InquiryUi.opened=card.dataset.inquiryCard;
+ else if(cc11InquiryUi.opened===card.dataset.inquiryCard)cc11InquiryUi.opened=null;
+},true);
+document.addEventListener('click',event=>{
+ const page=event.target.closest('[data-inquiry-page]');
+ const reload=event.target.closest('[data-inquiry-reload]');
+ if(!page&&!reload)return;
+ if(page){
+  page.disabled=true;
+  cc11InquiryUi.page+=Number(page.dataset.inquiryPage);
+ }else{
+  cc11InquiryUi.drafts.delete(reload.form.dataset.inquiryEditor);
+ }
+ void cc11LoadInquiries().then(()=>{render();document.getElementById('cc11-inquiry-filter')?.focus({preventScroll:true});});
+});
+async function cc11SaveInquiry(form){
+ const id=form.dataset.inquiryEditor;
+ if(!ui.teamMode||ui.role!=='management'||!supabase||cc11InquiryUi.pending.has(id))return;
+ const userId=ui.session?.user.id;
+ const draft=cc11CaptureInquiry(form);
+ const button=form.querySelector('[type="submit"]');
+ const feedback=form.querySelector('[data-inquiry-feedback]');
+ cc11InquiryUi.pending.add(id);
+ button.disabled=true;
+ form.querySelector('[data-inquiry-fields]').disabled=true;
+ feedback.textContent='Saving…';
+ try{
+  const {error}=await supabase.rpc('nx_update_website_inquiry',{
+   lead_id:id,expected_updated_at:draft.version,update_status:draft.status,update_assignee:draft.assignee||null,
+   update_follow_up:draft.follow_up||null,update_route:draft.route||null,new_note:draft.note
+  });
+  if(ui.session?.user.id!==userId)return;
+  if(error){
+   feedback.textContent=error.code==='40001'?'This inquiry changed while you were editing. Copy your note before loading the latest details.':error.message;
+   form.querySelector('[data-inquiry-reload]').hidden=error.code!=='40001';
+   if(!form.isConnected)toast(feedback.textContent);
+   return;
+  }
+  cc11InquiryUi.drafts.delete(id);
+  await cc11LoadInquiries();
+  if(ui.session?.user.id!==userId)return;
+  cc11InquiryUi.pending.delete(id);
+  render();
+  document.querySelector(`[data-inquiry-card="${id}"] > summary`)?.focus({preventScroll:true});
+  toast('Inquiry updated.');
+ }catch{
+  feedback.textContent='The update could not be confirmed. Refresh before retrying.';
+  if(!form.isConnected)toast(feedback.textContent);
+ }finally{
+  cc11InquiryUi.pending.delete(id);
+  button.disabled=false;
+  form.querySelector('[data-inquiry-fields]').disabled=false;
+  for(const control of document.querySelectorAll(`[data-inquiry-editor="${id}"] [type="submit"], [data-inquiry-editor="${id}"] [data-inquiry-fields]`))control.disabled=false;
+ }
 }
 async function cc11RefreshStagingData(){
  if(!supabase||!ui.session)return;
  ui.cc11Error='';
  if(ui.role==='management'){
   const userId=ui.session.user.id;
-  const [sites,intakes]=await Promise.all([
+  const [sites]=await Promise.all([
    supabase.from('cc_websites').select('id,display_name,website_url,collective,enabled,publish_jobs,allow_intake,last_checked_at,last_error'),
-   supabase.from('nx_leads').select('id,website_id,workspace,contact_name,email,company,message,status,created_at',{count:'exact'}).not('website_id','is',null).order('created_at',{ascending:false}).limit(50)
+   cc11LoadInquiries()
   ]);
   if(ui.session?.user.id!==userId||!ui.teamMode||ui.role!=='management')return;
-  cc11InquiryInbox={userId,rows:intakes.error?[]:(intakes.data||[]),error:!!intakes.error};
   if(sites.error){ui.cc11Error=sites.error.message;ui.cc11Sites=[];}else ui.cc11Sites=sites.data||[];
-  ui.cc11RequestCount=intakes.count||0;
  }
  if(ui.role==='hr'||ui.role==='management'){
   const {data,error}=await supabase.from('cc_jobs').select('id,collective,title,location,employment_type,salary_min,salary_max,currency,pay_interval,status,screening_questions,created_at').order('created_at',{ascending:false}).limit(100);
