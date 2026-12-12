@@ -2355,14 +2355,15 @@ async function cc11RefreshStagingData(){
  }
  if(['management','hr','client','partner'].includes(ui.role)){
   const [ps,reqs,deliveries,activities]=await Promise.all([
-   supabase.from('cc_projects').select('id,collective,client_id,title,status,owner_user_id'),
+   supabase.from('cc5_project_delivery').select('id,collective,client_id,title,status,owner_user_id'),
    supabase.from('cc_client_requests').select('id,project_id,requested_by,title,description,status,created_at'),
    supabase.from('cc_deliverables').select('id,project_id,submitted_by,title,file_path,status,submitted_at'),
    supabase.from('cc_project_activity').select('id,project_id,actor_id,action,description,created_at')
   ]);
   if(ps.error||reqs.error||deliveries.error){ui.cc11Error=ps.error?.message||reqs.error?.message||deliveries.error?.message;return;}
   const canonical=(ps.data||[]).map(x=>({id:x.id,name:x.title,clientId:x.client_id,workspace:cc11Collective(x.collective),status:x.status,owner:'Project team',progress:0,due:''}));
-  state.projects=[...(state.projects||[]).filter(x=>!canonical.some(p=>p.id===x.id)),...canonical];
+  const loadedProjectIds=new Set((state.projects||[]).map(project=>project.id));
+  state.projects=[...(state.projects||[]),...canonical.filter(project=>!loadedProjectIds.has(project.id))];
   state.clientRequests=(reqs.data||[]).map(x=>({...x,projectId:x.project_id,clientId:state.projects.find(p=>p.id===x.project_id)?.clientId||null,workspace:state.projects.find(p=>p.id===x.project_id)?.workspace||'Job Collective',date:x.created_at}));
   state.deliverables=(deliveries.data||[]).map(x=>({...x,status:x.status==='submitted'?'Submitted':x.status==='approved'?'Approved':'Changes requested',url:'',projectId:x.project_id,clientId:state.projects.find(p=>p.id===x.project_id)?.clientId||null,workspace:state.projects.find(p=>p.id===x.project_id)?.workspace||'Job Collective',date:x.submitted_at}));
   state.activityHistory=(activities.data||[]).map(x=>({id:x.id,subject:x.action.replaceAll('_',' '),details:x.description,actor:'Workspace member',date:x.created_at,projectId:x.project_id,clientId:state.projects.find(p=>p.id===x.project_id)?.clientId||null,workspace:state.projects.find(p=>p.id===x.project_id)?.workspace||'Job Collective'}));
