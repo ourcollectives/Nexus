@@ -246,7 +246,7 @@ function cc12AuthPage(){
  const isDemo=previewFile,configured=!!(CONFIG.supabaseUrl&&CONFIG.supabasePublishableKey),mode=cc12State.mode;
  const modeTitle={login:'Welcome back.',recover:'Recover your account.',checkingRecovery:'Checking your recovery link.',password:'Set a new password.',mfa:'Verify your identity.'};
  const modeText={login:'Sign in to your organization workspace. Access is determined by your verified account and assignments.',recover:'Enter your invited work email. We will send a secure recovery link if the account exists.',checkingRecovery:'Nexus is checking whether your account requires an authenticator code.',password:'Choose a new password for your account. You will return to your authorized workspace after it is updated.',mfa:cc12State.recoveryPending?'Enter your authenticator code to continue resetting your password.':'Confirm the code from your authenticator app to finish signing in.'};
- const entryLabels={job:'Job Collectives',code:'Code Collectives',creative:'Creative Collectives',collectives:'The Collectives',nexus:'Nexus'}; const fromKey=new URLSearchParams(location.search).get('from'); const entrySource=Object.prototype.hasOwnProperty.call(entryLabels,fromKey)?entryLabels[fromKey]:null;
+ const entryLabels={job:'Job Collectives',code:'Code Collectives',creative:'Creative Collectives',civic:'Civic Collectives',collectives:'The Collectives',nexus:'Nexus'}; const fromKey=new URLSearchParams(location.search).get('from'); const entrySource=Object.prototype.hasOwnProperty.call(entryLabels,fromKey)?entryLabels[fromKey]:null;
  const help=cc12State.feedback?`<div class="cc12-feedback ${cc12State.feedbackError?'error':''}" role="status" aria-live="polite">${esc(cc12State.feedback)}</div>`:'';
  const emailField=`<label class="cc12-field" for="cc12-email">Work email<input id="cc12-email" name="email" type="email" autocomplete="email" inputmode="email" value="${esc(cc12State.email)}" placeholder="name@yourcompany.com" maxlength="254" required></label>`;
  const passwordField=`<label class="cc12-field" for="cc12-password">Password<div class="cc12-pass-wrapper"><input id="cc12-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="8" required><button type="button" data-action="cc12-toggle-password" class="cc12-showpass" aria-label="Show password" aria-pressed="false">Show</button></div></label>`;
@@ -1950,7 +1950,7 @@ async function cloudInit(){if(!(CONFIG.supabaseUrl&&CONFIG.supabasePublishableKe
      setTimeout(cc12PrepareRecovery,0);
      return;
     }
-    if(!session){cc12State.recoveryPending=false;state=Object.fromEntries(Object.keys(seed()).map(k=>[k,[]]));ui.teamMode=false;ui.orgId=null;ui.member=null;directory=[];cc12State.mode='login';render();return;}
+    if(!session){cc11InquiryInbox={userId:null,rows:[],error:false};cc12State.recoveryPending=false;state=Object.fromEntries(Object.keys(seed()).map(k=>[k,[]]));ui.teamMode=false;ui.orgId=null;ui.member=null;directory=[];cc12State.mode='login';render();return;}
     if(!cc12State.recoveryPending)setTimeout(loadMembership,0);
    });
   const {data:{session}}=await supabase.auth.getSession();ui.session=session;if(session)await loadMembership();else render();
@@ -1958,7 +1958,7 @@ async function cloudInit(){if(!(CONFIG.supabaseUrl&&CONFIG.supabasePublishableKe
 }
 function nexusEntryWorkspace(profile, memberships, entry) {
  const fallback=profile.collective==='hq'?'All Collectives':(workspaceForCollective[profile.collective]||'Job Collective');
- if(!['job','code','creative'].includes(entry))return fallback;
+ if(!['job','code','creative','civic'].includes(entry))return fallback;
  if(profile.collective===entry)return workspaceForCollective[entry];
  if(profile.role!=='management')return fallback;
  const inDivision=memberships.some(membership=>membership.slug===entry);
@@ -2045,28 +2045,30 @@ window.addEventListener('offline',()=>{pwa.online=false;render()});
 /* Collective Connect v11 · Unified website integrations (staging-first).
    Preview users see illustrative configuration. No client secrets are ever present here. */
 const cc11Sites=[
+ {id:'central',name:'The Collectives',collective:'All Collectives',note:'General inquiries for Collectives HQ',icon:'folder',features:['General inquiries']},
  {id:'job',name:'Job Collectives',collective:'Job Collective',note:'Vacancies, job applications and staffing requests',icon:'users',features:['Careers feed','Applicant intake','Staffing leads']},
  {id:'code',name:'Code Collectives',collective:'Code Collective',note:'Product inquiries, demos and support requests',icon:'folder',features:['Product leads','Demo requests','Support intake']},
  {id:'creative',name:'Creative Collectives',collective:'Creative Collective',note:'Brand inquiries, project briefs and quotation requests',icon:'target',features:['Creative briefs','Quote requests','Client onboarding']}
 ];
 ui.cc11Sites=[];ui.cc11Jobs=[];ui.cc11RequestCount=0;ui.cc11Error='';
+let cc11InquiryInbox={userId:null,rows:[],error:false};
 const cc11Title=id=>id==='hq'?'Collectives HQ':(cc11Sites.find(s=>s.id===id)?.name||'Website');
 const cc11Collective=id=>({job:'Job Collective',code:'Code Collective',creative:'Creative Collective'})[id]||'Job Collective';
 function cc11Integrations(){
  if(ui.role!=='management')return empty('Management access required.');
  const rows=cc11Sites.map(x=>{
-  const cfg=ui.cc11Sites.find(r=>r.id===x.id)||{};
+  const cfg=ui.cc11Sites.find(r=>r.collective===x.id)||{};
   const enabled=!!ui.teamMode&&cfg.enabled===true;
   const modes=x.features.map(f=>`<span class="cc11-feature">${ic('check')}${esc(f)}</span>`).join('');
   return `<section class="card cc11-site"><div class="cc11-site-top"><span class="cc11-site-icon cc11-${x.id}">${ic(x.icon)}</span><div><h2>${esc(x.name)}</h2><p class="card-sub">${esc(x.note)}</p></div><span class="cc11-connection ${enabled?'is-connected':''}">${enabled?'Configured':'Not connected'}</span></div><div class="cc11-site-body">${modes}</div><div class="cc11-site-foot"><div><small>Website</small><b>${cfg.website_url?esc(cfg.website_url):'Not assigned'}</b></div><div><small>Intake endpoint</small><b>${enabled&&cfg.allow_intake?'Enabled':'Not enabled'}</b></div><div><small>Published jobs</small><b>${x.id==='job'&&enabled&&cfg.publish_jobs?'Enabled':'Not enabled'}</b></div></div></section>`;
  }).join('');
  const active=ui.cc11Sites.filter(s=>s.enabled).length;
  const label=ui.teamMode?'Authenticated staging session':'Preview, no external connections';
- return `<div class="cc11-wrap"><div class="cc11-head"><div><span class="eyebrow">MANAGEMENT · WEBSITE INTEGRATIONS</span><h2>One ecosystem. Three connected collectives.</h2><p>Publish approved vacancies and route external inquiries to authorized workflows. Connect stays the private system of record.</p></div><span class="cc11-stage">${ui.teamMode?'STAGING DATA':'PREVIEW ONLY'}</span></div>
- <div class="metrics">${metric('Websites',3,'Job · Code · Creative','folder')}${metric('Connected websites',active,'Verified staging configuration','check')}${metric('Public job openings',ui.teamMode?ui.cc11Jobs.filter(x=>x.status==='published').length:state.jobPosts.filter(x=>x.status==='Publish-ready').length,'Approved listings only','briefcase')}${metric('Intake records',ui.teamMode?ui.cc11RequestCount:'—','Restricted applicant and lead records','message')}</div>
- <div class="cc11-sitegrid">${rows}</div><div class="grid2 cc11-bottom"><section class="card"><div class="card-head"><div><h2>Integration map</h2><p class="card-sub">Information flows through protected endpoints, not shared admin accounts.</p></div></div><div class="cc11-flow">${[['Public websites','Approved vacancies and scoped forms'],['Edge functions','Origin + Turnstile verification and validation'],['Supabase RLS','Four verified roles, separated client data'],['Collective Connect','Recruitment, delivery, approvals, messaging'],['Collective Orbit','Approved assistance only']].map(([a,b],i)=>`<div class="cc11-step"><span>${i+1}</span><div><b>${esc(a)}</b><small>${esc(b)}</small></div></div>`).join('')}</div></section>
+ return `<div class="cc11-wrap"><div class="cc11-head"><div><span class="eyebrow">MANAGEMENT · WEBSITE INTEGRATIONS</span><h2>Website connections</h2><p>Publish approved vacancies and route external inquiries to authorized workflows. Connect stays the private system of record.</p></div><span class="cc11-stage">${ui.teamMode?'STAGING DATA':'PREVIEW ONLY'}</span></div>
+ <div class="metrics">${metric('Websites',cc11Sites.length,'Our Collectives and division sites','folder')}${metric('Connected websites',active,'Verified staging configuration','check')}${metric('Public job openings',ui.teamMode?ui.cc11Jobs.filter(x=>x.status==='published').length:state.jobPosts.filter(x=>x.status==='Publish-ready').length,'Approved listings only','briefcase')}${metric('Website inquiries',ui.teamMode&&!cc11InquiryInbox.error?ui.cc11RequestCount:'—','Inquiries visible to your account','message')}</div>
+ <div class="cc11-sitegrid">${rows}</div>${cc11WebsiteInquiries()}<div class="grid2 cc11-bottom"><section class="card"><div class="card-head"><div><h2>Integration map</h2><p class="card-sub">Information flows through protected endpoints, not shared admin accounts.</p></div></div><div class="cc11-flow">${[['Public websites','Approved vacancies and scoped forms'],['Edge functions','Origin + Turnstile verification and validation'],['Supabase RLS','Four verified roles, separated client data'],['Collective Connect','Recruitment, delivery, approvals, messaging'],['Collective Orbit','Approved assistance only']].map(([a,b],i)=>`<div class="cc11-step"><span>${i+1}</span><div><b>${esc(a)}</b><small>${esc(b)}</small></div></div>`).join('')}</div></section>
  <section class="card"><div class="card-head"><div><h2>Launch prerequisites</h2><p class="card-sub">None of these are automatically complete just because an HTML preview works.</p></div></div><div class="cc11-checklist">${[['Dedicated staging project','Requires migration, auth and test accounts'],['Verified site origins','Use each real website domain in Edge secrets'],['Publishing approvals','Management MFA and published-status check'],['Private intake','Turnstile and restricted applicant records'],['Four-role access tests','Separate Management, HR, Client and VA accounts'],['Backups and restore','Recovery must be verified before production']].map(([a,b])=>`<div class="cc11-check"><span>${ic('shield')}</span><div><b>${esc(a)}</b><small>${esc(b)}</small></div></div>`).join('')}</div><button type="button" class="btn primary" data-action="cc11-refresh">${ic('refresh')} Refresh connection status</button></section></div>
- <div class="cc11-footnote">${ic('alert')} ${esc(label)}. ${ui.cc11Error?esc(ui.cc11Error):'No source website files were modified or deployed. The integration package contains deployable adapters for each website.'}</div></div>`;
+ <div class="cc11-footnote">${ic('alert')} ${esc(label)}. ${ui.cc11Error?esc(ui.cc11Error):'Inquiry intake status is shown separately for each website.'}</div></div>`;
 }
 function cc11LiveJobs(){
  const jobs=ui.cc11Jobs||[];
@@ -2075,11 +2077,27 @@ function cc11LiveJobs(){
  const rows=jobs.map(j=>`<div class="cc10-item cc10-jobrow"><div><b>${esc(j.title)}</b><small>${esc(cc11Title(j.collective))} · ${esc(j.currency)} ${Number(j.salary_min).toLocaleString()}–${Number(j.salary_max).toLocaleString()} / ${esc(j.pay_interval)} · ${esc(j.location)}</small></div>${cc10Status(j.status)}<div class="cc10-buttons"><button class="btn small" data-action="cc14-open-apply" data-id="${esc(j.id)}">Preview application</button>${j.status==='draft'?`<button class="btn small" data-cc10-action="review-job" data-id="${esc(j.id)}">Submit for review</button>`:''}${j.status==='in_review'&&ui.role==='management'?`<button class="btn small" data-cc10-action="approve-job" data-id="${esc(j.id)}">Approve with MFA</button>`:''}${j.status==='approved'&&ui.role==='management'?`<button class="btn small" data-cc10-action="publish-job" data-id="${esc(j.id)}">Publish to website</button>`:''}</div></div>`).join('')||empty('No verified jobs yet. Create a draft.');
  return `<div class="cc10-heading"><span class="eyebrow">RECRUITMENT · STAGING DATABASE</span><h2>Job Postings</h2><p>HR drafts jobs, Management approves with MFA, and websites read only published vacancies. All changes are subject to database policies.</p></div><div class="cc14-balanced">${cc10Panel('Create vacancy','Production-shaped shared record. Requires live staging connection.',`<form data-cc10="job" class="cc10-form"><div class="cc10-formgrid">${cc10Field('Job title','title','text','e.g. Executive Virtual Assistant','required maxlength="160"')}${cc10Select('Collective','collective',choices)}${cc10Field('Location / work mode','location','text','Remote · Philippines','required')}${cc10Select('Employment type','employment',`<option value="full-time">Full-time</option><option value="part-time">Part-time</option><option value="contract">Contract</option><option value="project-based">Project-based</option>`)}${cc10Field('Minimum salary','salaryMin','number','30000','min="0" required')}${cc10Field('Maximum salary','salaryMax','number','45000','min="0" required')}${cc10Select('Currency','currency','<option>PHP</option><option>USD</option>')}${cc10Select('Pay interval','interval','<option value="monthly">Monthly</option><option value="hourly">Hourly</option><option value="annual">Annual</option>')}${cc10Field('Secure application URL','applyUrl','url','https://your-website.example/apply','required')}${cc10Field('Closing date','closes','date','','')}</div><label class="cc10-field"><span>Job description</span><textarea name="description" required minlength="20" maxlength="12000" placeholder="Position outcomes, responsibilities, team, schedule"></textarea></label><label class="cc10-field"><span>Qualifications</span><textarea name="requirements" placeholder="Experience, tools, skills, language"></textarea></label><label class="cc10-field"><span>Benefits</span><textarea name="benefits" placeholder="Only benefits you actually provide"></textarea></label><div class="cc10-formfoot">${cc10Button('Save shared draft')}</div></form>`)}${cc10Panel('Screening question builder','Shown to applicants before submission.',cc14QuestionUI())}${cc10Panel('Approval and publishing','Jobs remain private until Management approves and publishes.',`<div class="cc10-items">${rows}</div><div class="cc14-applicant-stat"><span>Applications received (scoped to this HR account)</span><strong>${(ui.cc14StageApplications||[]).length}</strong></div><div class="cc14-pipeline">${(ui.cc14StageApplications||[]).slice(0,12).map(a=>`<div class="cc14-pipeline-item"><div><strong>${esc(a.full_name)}</strong><small>${esc(a.email)} · ${esc(a.job_id)} · ${esc(a.status)} · File scan: ${esc(a.file_scan_status)}</small></div><span class="badge">${esc(a.file_scan_status==='clean'?'Scanned':'Quarantined')}</span></div>`).join('')||'<div class="cc14-empty">Applications received on the public websites will appear here after verified staging connection.</div>'}</div><div class="cc10-feedactions"><button type="button" class="btn" data-action="cc14-open-apply" data-id="demo-apply-1">Preview applicant form</button></div><p class="cc10-notice">Management approval and publication require an MFA-verified session. This is enforced in the database, not by hiding buttons.</p>`)}</div>`;
 }
+function cc11WebsiteInquiries(){
+ if(!ui.teamMode||ui.role!=='management'||cc11InquiryInbox.userId!==ui.session?.user.id)return '';
+ const {rows,error}=cc11InquiryInbox;
+ const entries=error?empty('Inquiries could not be loaded. Refresh connection status to try again.'):rows.length?rows.map(lead=>{
+  const source=ui.cc11Sites.find(site=>site.id===lead.website_id)?.display_name||lead.workspace;
+  const date=new Date(lead.created_at).toLocaleDateString();
+  return `<details class="card"><summary><strong>${esc(lead.company||lead.contact_name)}</strong> · ${esc(source)} · ${esc(lead.status)} · ${esc(date)}</summary><p>${esc(lead.contact_name)} · ${esc(lead.email)}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(lead.message||'')}</p></details>`;
+ }).join(''):empty('No website inquiries are visible to your account.');
+ return `<section class="card cc11-bottom" aria-label="Website inquiries"><div class="card-head"><div><h2>Website inquiries</h2><p class="card-sub">Latest received inquiries in your permitted workspaces.</p></div></div>${entries}</section>`;
+}
 async function cc11RefreshStagingData(){
  if(!supabase||!ui.session)return;
  ui.cc11Error='';
  if(ui.role==='management'){
-  const [sites,intakes]=await Promise.all([supabase.from('cc_websites').select('id,display_name,website_url,enabled,publish_jobs,allow_intake,last_checked_at,last_error'),supabase.from('cc_public_intakes').select('id',{count:'exact',head:true})]);
+  const userId=ui.session.user.id;
+  const [sites,intakes]=await Promise.all([
+   supabase.from('cc_websites').select('id,display_name,website_url,collective,enabled,publish_jobs,allow_intake,last_checked_at,last_error'),
+   supabase.from('nx_leads').select('id,website_id,workspace,contact_name,email,company,message,status,created_at',{count:'exact'}).not('website_id','is',null).order('created_at',{ascending:false}).limit(50)
+  ]);
+  if(ui.session?.user.id!==userId||!ui.teamMode||ui.role!=='management')return;
+  cc11InquiryInbox={userId,rows:intakes.error?[]:(intakes.data||[]),error:!!intakes.error};
   if(sites.error){ui.cc11Error=sites.error.message;ui.cc11Sites=[];}else ui.cc11Sites=sites.data||[];
   ui.cc11RequestCount=intakes.count||0;
  }
