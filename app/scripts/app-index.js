@@ -1874,6 +1874,7 @@ document.addEventListener('change',e=>{
  if(e.target.dataset.v8Check!==undefined){v8LifecycleToggle(e.target);return;}if(e.target.id==='lunch-length'){lunchMinutes=Number(e.target.value);if(![30,45,60].includes(lunchMinutes))lunchMinutes=60;try{localStorage.setItem(LUNCH_KEY,String(lunchMinutes))}catch{}render();toast('Lunch target updated to '+lunchMinutes+' minutes.');return}if(e.target.dataset.reportPeriod!==undefined){ui.period=e.target.value;render()}if(e.target.dataset.checkTask){if(ui.teamMode&&!navigator.onLine){toast('Reconnect before changing shared tasks.');render();return}let t=state.tasks.find(x=>x.id===e.target.dataset.checkTask);if(!t)return;if(ui.role==='client')return;let next=e.target.checked?'Done':'To do';persistRecord('tasks',{...t,status:next});if(next==='Done'){fireRule('Task completed',t.workspace);notifyWorkflow(`Completed task: ${t.title}`,'My Work',{workspace:t.workspace,audience:'management',sourceId:t.id});}syncProjectProgress(t.projectId);if(next==='Done'&&t.title.startsWith('Client revision: ')){const proj=state.projects.find(p=>p.id===t.projectId);if(proj&&!state.approvals.some(a=>a.type==='Deliverable'&&a.ref===proj.id&&a.status==='Pending')){const approval={id:uid(),title:`Revised deliverable · ${proj.name}`,type:'Deliverable',ref:proj.id,status:'Pending',requester:proj.owner,date:today(),workspace:proj.workspace,version:state.approvals.filter(a=>a.type==='Deliverable'&&a.ref===proj.id).length+1};persistRecord('approvals',approval);auditHandoff(`Revised deliverable ready for review: ${proj.name}`,'Files & Approvals',{audience:'client',clientId:proj.clientId,workspace:proj.workspace,sourceId:approval.id,ackRequired:true});}}eventLog(`Task marked ${next.toLowerCase()}: ${t.title}`,t.workspace);render()}});
 document.addEventListener('submit',e=>{
   if(e.target.dataset.inquiryEditor){e.preventDefault();void cc11SaveInquiry(e.target);return;}
+  if(e.target.dataset.inquiryConvert){e.preventDefault();void cc11ConvertInquiry(e.target);return;}
   if(e.target.dataset.cc11Form){e.preventDefault();void cc11StaffForm(e.target);return;}if(e.target.dataset.cc10){e.preventDefault();cc10Form(e.target);return;}
  if(e.target.id==='cc14-application-form'){e.preventDefault();cc14SubmitApplication(e.target);return;}
  if(e.target.id==='cc14-location-form'){e.preventDefault();cc14SubmitLocation(e.target);return;}
@@ -2098,6 +2099,37 @@ function cc11AssigneeOptions(workspace,selected){
   (unavailable?'<option value="" disabled selected>Previous assignee unavailable</option>':'')+
   managers.map(person=>`<option value="${esc(person.user_id)}"${selected===person.user_id?' selected':''}>${esc(person.display_name)}</option>`).join('');
 }
+function cc11InquiryConversion(lead){
+ if(lead.status==='Converted')return lead.project_id?`<p>Client and project linked. <button type="button" class="btn small" data-go="Projects">View projects</button></p>`:'';
+ if(lead.status!=='Qualified')return '';
+ const workspace=lead.routed_workspace||lead.workspace;
+ const userId=ui.session?.user.id;
+ const canConvert=cc11InquiryInbox.managers?.some(person=>person.user_id===userId&&person.workspace===workspace);
+ if(!canConvert)return `<p class="card-sub">${workspace==='All Collectives'?'Choose a receiving division before conversion.':'A manager in the receiving division can convert this inquiry.'}</p>`;
+ const clientOptions=state.clients.filter(client=>client.workspace===workspace&&client.status==='active')
+  .map(client=>`<option value="${esc(client.id)}">${esc(client.name)}</option>`).join('');
+ return `<form class="cc10-form" data-inquiry-convert="${esc(lead.id)}">
+  <input type="hidden" name="version" value="${esc(lead.updated_at)}">
+  <div class="card-head"><h3>Convert to client project</h3></div>
+  <div class="cc10-formgrid">
+   <label class="cc10-field"><span>Client</span><select name="client"><option value="">Create client from inquiry</option>${clientOptions}</select></label>
+   <label class="cc10-field"><span>Project name</span><input name="title" required minlength="2" maxlength="150" value="${esc((lead.company||lead.contact_name).slice(0,130)+' onboarding')}"></label>
+   <label class="cc10-field"><span>Project due date</span><input type="date" name="due" required></label>
+  </div>
+  <div class="cc10-formfoot"><p data-inquiry-convert-feedback role="status"></p><button class="btn primary" type="submit"${cc11InquiryUi.pending.has(lead.id)?' disabled':''}>Create project</button></div>
+ </form>`;
+}
+function cc11InquiryWeekly(){
+ const weekly=cc11InquiryInbox.weekly;
+ if(!weekly)return '<p class="card-sub">Weekly activity is unavailable. Refresh connection status to try again.</p>';
+ const reminders=[['unassigned','Unassigned'],['followup','Follow-up due'],['expiry','Expires within 7 days']];
+ const dateLabel=value=>new Date(value+'T12:00:00Z').toLocaleDateString('en-PH',{month:'short',day:'numeric',timeZone:'Asia/Manila'});
+ const summary=weekly.sources?.length?table(['Website','Received','Converted'],weekly.sources.map(source=>[
+  esc(ui.cc11Sites.find(site=>site.id===source.website_id)?.display_name||'Website'),Number(source.received),Number(source.converted)
+ ])):'<p class="card-sub">No inquiry activity this week.</p>';
+ return `<div class="cc10-formfoot">${reminders.map(([key,label])=>`<button type="button" class="btn small" data-inquiry-queue="${key}" aria-pressed="${String(cc11InquiryUi.filter===key)}">${label} · ${Number(weekly.queue[key==='followup'?'follow_up':key==='expiry'?'expiring':key])}</button>`).join('')}</div>
+ <details class="card"><summary><strong>This week by website</strong> · ${dateLabel(weekly.week_start)} to ${dateLabel(weekly.week_end)} PHT</summary>${summary}</details>`;
+}
 function cc11InquiryCard(lead){
  const owner=cc11InquiryInbox.canRoute&&lead.workspace==='All Collectives';
  const converted=lead.status==='Converted';
@@ -2133,16 +2165,18 @@ function cc11InquiryCard(lead){
    </fieldset>
    <p data-inquiry-feedback role="status"></p>
    <div class="cc10-formfoot"><button class="btn small" type="button" data-inquiry-reload hidden>Load latest details</button><button class="btn primary" type="submit"${cc11InquiryUi.pending.has(lead.id)?' disabled':''}>Save changes</button></div>
-  </form>`}</details>`;
+  </form>`}
+  ${cc11InquiryConversion(lead)}</details>`;
 }
 function cc11WebsiteInquiries(){
  if(!ui.teamMode||ui.role!=='management'||cc11InquiryInbox.userId!==ui.session?.user.id)return '';
  const {rows,error,optionsError}=cc11InquiryInbox;
  const {filter,page}=cc11InquiryUi;
- const options=[['open','Open inquiries'],['mine','Assigned to me'],['all','All statuses']];
+ const options=[['open','Open inquiries'],['mine','Assigned to me'],['unassigned','Unassigned'],['followup','Follow-up due'],['expiry','Expires within 7 days'],['all','All statuses']];
  const entries=error?empty('Inquiries could not be loaded. Refresh connection status to try again.'):rows.length?rows.map(cc11InquiryCard).join(''):empty('No inquiries in this queue.');
  const pageLabel=rows.length?`Showing ${page*cc11InquiryPageSize+1}–${page*cc11InquiryPageSize+rows.length} of ${ui.cc11RequestCount}`:'';
  return `<section class="card cc11-bottom" aria-label="Website inquiries"><div class="card-head"><div><h2>Website inquiries</h2><p class="card-sub">Assign the next action for inquiries in your permitted workspaces.</p></div></div>
+ ${cc11InquiryWeekly()}
  <label class="cc10-field"><span>Show</span><select id="cc11-inquiry-filter">${options.map(([value,label])=>`<option value="${value}"${filter===value?' selected':''}>${label}</option>`).join('')}</select></label>
  ${optionsError?'<p role="status">Editing options could not be loaded. Refresh connection status to try again.</p>':''}
  ${entries}
@@ -2156,12 +2190,17 @@ async function cc11LoadInquiries(){
  const request=++cc11InquiryUi.request;
  const {filter,page}=cc11InquiryUi;
  const start=page*cc11InquiryPageSize;
- let query=supabase.from('nx_leads').select('id,website_id,workspace,contact_name,email,company,message,status,created_at,updated_at,assigned_to,follow_up_on,routed_workspace,inquiry_notes',{count:'exact'}).not('website_id','is',null);
- if(filter!=='all')query=query.in('status',['New','Contacted','Qualified']);
+ let query=supabase.from('nx_leads').select('id,website_id,workspace,contact_name,email,company,message,status,created_at,updated_at,assigned_to,follow_up_on,routed_workspace,inquiry_notes,project_id',{count:'exact'}).not('website_id','is',null).eq('is_test',false);
+ if(filter!=='all'&&filter!=='expiry')query=query.in('status',['New','Contacted','Qualified']);
  if(filter==='mine')query=query.eq('assigned_to',userId);
- const [intakes,options]=await Promise.all([
+ if(filter==='unassigned')query=query.is('assigned_to',null);
+ if(filter==='followup')query=query.lte('follow_up_on',new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
+ if(filter==='expiry')query=query.neq('status','Converted').is('project_id',null).eq('privacy_version','website-inquiries-v1')
+  .lte('created_at',new Date(Date.now()-83*86400000).toISOString());
+ const [intakes,options,weekly]=await Promise.all([
   query.order('follow_up_on',{ascending:true,nullsFirst:false}).order('created_at',{ascending:false}).order('id',{ascending:true}).range(start,start+cc11InquiryPageSize-1),
-  supabase.rpc('nx_inquiry_options')
+  supabase.rpc('nx_inquiry_options'),
+  supabase.rpc('nx_website_inquiry_weekly')
  ]);
  if(ui.session?.user.id!==userId||!ui.teamMode||ui.role!=='management'||request!==cc11InquiryUi.request)return;
  if(!intakes.error&&page>0&&start>=(intakes.count||0)){
@@ -2169,7 +2208,7 @@ async function cc11LoadInquiries(){
   return cc11LoadInquiries();
  }
  cc11InquiryInbox={userId,rows:intakes.data||[],error:!!intakes.error,optionsError:!!options.error,
-  managers:options.data?.managers||[],canRoute:options.data?.can_route===true};
+  managers:options.data?.managers||[],canRoute:options.data?.can_route===true,weekly:weekly.data};
  ui.cc11RequestCount=intakes.count||0;
 }
 function cc11CaptureInquiry(form){
@@ -2202,6 +2241,13 @@ document.addEventListener('toggle',event=>{
  else if(cc11InquiryUi.opened===card.dataset.inquiryCard)cc11InquiryUi.opened=null;
 },true);
 document.addEventListener('click',event=>{
+ const queue=event.target.closest('[data-inquiry-queue]');
+ if(queue){
+  cc11InquiryUi.filter=queue.dataset.inquiryQueue;
+  cc11InquiryUi.page=0;
+  void cc11LoadInquiries().then(()=>{render();document.getElementById('cc11-inquiry-filter')?.focus({preventScroll:true});});
+  return;
+ }
  const page=event.target.closest('[data-inquiry-page]');
  const reload=event.target.closest('[data-inquiry-reload]');
  if(!page&&!reload)return;
@@ -2251,6 +2297,36 @@ async function cc11SaveInquiry(form){
   button.disabled=false;
   form.querySelector('[data-inquiry-fields]').disabled=false;
   for(const control of document.querySelectorAll(`[data-inquiry-editor="${id}"] [type="submit"], [data-inquiry-editor="${id}"] [data-inquiry-fields]`))control.disabled=false;
+ }
+}
+async function cc11ConvertInquiry(form){
+ const id=form.dataset.inquiryConvert;
+ if(!ui.teamMode||ui.role!=='management'||!supabase||cc11InquiryUi.pending.has(id))return;
+ const userId=ui.session?.user.id;
+ const fields=Object.fromEntries(new FormData(form));
+ const button=form.querySelector('[type="submit"]');
+ const feedback=form.querySelector('[data-inquiry-convert-feedback]');
+ if(cc11InquiryUi.drafts.has(id)){feedback.textContent='Save the inquiry edits before converting.';return;}
+ cc11InquiryUi.pending.add(id);
+ button.disabled=true;
+ feedback.textContent='Creating project…';
+ try{
+  const {error}=await supabase.rpc('nx_convert_website_inquiry',{
+   lead_id:id,expected_updated_at:fields.version,project_name:fields.title,
+   project_due:fields.due,existing_client_id:fields.client||null
+  });
+  if(ui.session?.user.id!==userId)return;
+  if(error){feedback.textContent=error.message;return;}
+  cc11InquiryUi.drafts.delete(id);
+  cc11InquiryUi.filter='all';
+  cc11InquiryUi.page=0;
+  await refreshCloud();
+  if(ui.session?.user.id===userId)toast('Client project created and inquiry converted.');
+ }catch{
+  feedback.textContent='The conversion could not be confirmed. Refresh before retrying.';
+ }finally{
+  cc11InquiryUi.pending.delete(id);
+  button.disabled=false;
  }
 }
 async function cc11RefreshStagingData(){
