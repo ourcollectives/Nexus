@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 60 80 80"><title>Orbit</title><defs><radialGradient id="orbit" cx=".48" cy=".44" r=".7"><stop stop-color="#B57AFF"/><stop offset="1" stop-color="#8B51F5"/></radialGradient></defs><path class="core" d="M100 69 C104 87 113 96 131 100 C113 104 104 113 100 131 C96 113 87 104 69 100 C87 96 96 87 100 69Z" fill="url(#orbit)"/></svg>

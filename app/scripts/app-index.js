@@ -2,7 +2,9 @@
 /* Collective Connect — internal Management preview + secure fixed-role Supabase adapter.
    The standalone preview uses fictional local records; it does not grant real role switching.
    Real security enforcement must be provided by the database schema and verified before deployment. */
+import {replyWorkspace,replyMatches,clarificationReply,replyId,privateStagingEnabled,createSessionBoundary} from './inquiry-replies.js';
 const CONFIG=window.COLLECTIVE_CONFIG||{};
+const nxPrivateStaging=privateStagingEnabled(window.NEXUS_PRIVATE_STAGING,location.hostname);
 const KEY='collective-connect-v8:local-review-records';
 const ICONS={
   grid:'<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
@@ -184,9 +186,16 @@ const adaptiveNavSections={
 const NAV_GROUP_STORAGE='cc:v85:nav-groups';
 let navGroupPrefs={};
 try{const saved=JSON.parse(localStorage.getItem(NAV_GROUP_STORAGE)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))navGroupPrefs=saved;}catch{}
+function nxProfileIdentity(){
+ const email=ui.teamMode?ui.session?.user?.email||'':'';
+ const profile=ui.member||{},metadata=ui.session?.user?.user_metadata||{};
+ const name=[profile.display_name,metadata.full_name,metadata.name].find(value=>typeof value==='string'&&value.trim()&&!value.includes('@'));
+ const person=(state.people||[]).find(row=>email&&row.email?.toLowerCase()===email.toLowerCase());
+ return {name:name||(email==='justineluisinacay@gmail.com'?'Justine Inacay':ui.teamMode?'Member':'Nexus workspace'),email,position:person?.position||person?.jobTitle||roleLabels[ui.role]||ui.role};
+}
 function adaptiveNavigation(title){
  const extraIcons={'Access & People':'users','Dashboard Inspector':'grid','VA Oversight':'users'};
- const link=(name)=>{const iconName=nav.find(n=>n[0]===name)?.[1]||extraIcons[name]||'grid';return `<button class="nav-btn ${title===name?'active':''}" data-go="${esc(name)}" ${title===name?'aria-current="page"':''}>${ic(iconName)}<span>${esc(name)}</span>${name==='Files & Approvals'&&scoped('approvals').some(a=>a.status==='Pending')?`<span class="count">${scoped('approvals').filter(a=>a.status==='Pending').length}</span>`:''}</button>`};
+ const link=(name)=>{const iconName=nav.find(n=>n[0]===name)?.[1]||extraIcons[name]||'grid';return `<button class="nav-btn ${title===name?'active':''}" data-go="${esc(name)}" ${title===name?'aria-current="page"':''}>${name==='Collective Assistant'?'<img class="nx-orbit-nav-mark" src="assets/collectives/orbit.svg" alt="" aria-hidden="true">':ic(iconName)}<span>${esc(name)}</span>${name==='Files & Approvals'&&scoped('approvals').some(a=>a.status==='Pending')?`<span class="count">${scoped('approvals').filter(a=>a.status==='Pending').length}</span>`:''}</button>`};
  const pins=ui.pinnedPages.filter(can);let html=pins.length?`<div class="section-title">PINNED</div>${pins.map(link).join('')}`:'';
  for(const [group,pages] of Object.entries(adaptiveNavSections)){
   const show=pages.filter(name=>can(name)&&!pins.includes(name));if(!show.length)continue;
@@ -265,8 +274,8 @@ async function cc12SubmitLogin(form){
  if(cc12State.busy)return;
  const f=new FormData(form),email=String(f.get('email')||'').trim().toLowerCase(),pass=String(f.get('password')||'');
  cc12State.email=email;cc12State.feedback='';cc12State.busy=true;const button=form.querySelector('[type="submit"]');if(button){button.disabled=true;button.textContent='Signing in…'}
- try{const {error}=await supabase.auth.signInWithPassword({email,password:pass});if(error){cc12State.feedback='Unable to sign in. Check your work email and password, or use password recovery.';cc12State.feedbackError=true;render()}else{cc12State.feedback='Signed in. Checking your account permissions…';cc12State.feedbackError=false;render()}}
- catch{cc12AuthFeedback('Sign-in is temporarily unavailable. Please try again.',true)}finally{cc12State.busy=false}
+ try{nxLoginRequested=true;const {error}=await supabase.auth.signInWithPassword({email,password:pass});if(error){cc12State.feedback='Unable to sign in. Check your work email and password, or use password recovery.';cc12State.feedbackError=true;render()}else{cc12State.feedback='Signed in. Checking your account permissions…';cc12State.feedbackError=false;render()}}
+ catch{cc12AuthFeedback('Sign-in is temporarily unavailable. Please try again.',true)}finally{nxLoginRequested=false;cc12State.busy=false}
 }
 async function cc12SubmitRecovery(form){
  if(!supabase)return cc12AuthFeedback('Recovery requires a configured staging environment.',true);
@@ -619,12 +628,12 @@ function breakButtons(t){return Object.entries(BREAK_TYPES).map(([k,b])=>{
  const min=k==='lunch'?lunchMinutes:b.minutes;
  return `<button class="break-option ${active?'is-current':''} ${used?'is-taken':''}" data-action="${active?'end-break':'start-break'}" data-id="${esc(k)}" ${!t||(t.status==='break'&&!active)||used?'disabled':''} aria-label="${active?'End':used?'Taken:':'Start'} ${esc(b.name)}"><span class="break-icon">${ic(b.icon)}</span><span class="break-option-copy"><b>${esc(b.name)}</b><small>${used?'Taken':active?'Tap to return to work':min+' min planned'}</small></span>${active?ic('play'):used?ic('check'):!t?ic('lock'):ic('arrow')}</button>`;
  }).join('')}
-function timesPage(){let times=scoped('times'),sum=times.reduce((n,x)=>n+Number(x.hours||0),0),approved=times.filter(x=>x.status==='Approved').reduce((n,x)=>n+Number(x.hours||0),0);let timer=ui.timer;const plannedShift=scoped('schedules').find(x=>x.member==='You'&&x.date===today());
+function timesPage(){let times=scoped('times'),sum=times.reduce((n,x)=>n+Number(x.hours||0),0),approved=times.filter(x=>x.status==='Approved').reduce((n,x)=>n+Number(x.hours||0),0);let timer=ui.timer;const timerProjects=scoped('projects'),timerUnavailable=!timer&&(ui.teamMode||!timerProjects.length);const plannedShift=scoped('schedules').find(x=>x.member==='You'&&x.date===today());
  return `${plannedShift?`<div class="shift-context">${ic('calendar')} <div><b>Today’s assigned shift · ${esc(plannedShift.start)}–${esc(plannedShift.end)}</b><small>${esc(plannedShift.timezone)} · This is the planned schedule, not a payroll calculation.</small></div><button class="btn small" data-go="Scheduling & Leave">View schedule</button></div>`:''}<div class="nx-time-layout"><div class="metrics">${metric('Total tracked',sum.toFixed(1)+' h','Recorded work only','clock')}${metric('Approved hours',approved.toFixed(1)+' h','Ready for billing review','check')}${metric('Awaiting review',times.filter(x=>x.status==='Submitted').length,'Submitted timesheets','alert')}${metric('Draft entries',times.filter(x=>x.status==='Draft').length,'Not yet submitted','file')}</div>
  <div class="grid2 equal time-workspace"><section class="timer-card" aria-label="Work and break timer"><div class="timer-header"><div><span class="timer-small-label">TIME & ATTENDANCE</span><h3>My work session</h3></div>${ic('clock')}</div>${timerLiveHtml(timer)}
- <div class="timer-project-row"><label for="timer-project">Tracking project</label><select class="select" id="timer-project" ${timer?'disabled':''}>${scoped('projects').map(p=>`<option value="${esc(p.id)}" ${timer?.projectId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
- <div class="timer-primary-actions">${timer?`<button class="btn timer-end" data-action="stop-timer">${ic('check')} End shift & save work</button>`:`<button class="btn timer-start" data-action="start-timer">${ic('play')} Start work timer</button>`}</div>
- <p class="timer-footnote">${timer?'Ending the shift saves worked hours as a draft timesheet.':'Work timer tracks billable time separately from breaks.'}</p></section>
+ <div class="timer-project-row"><label for="timer-project">Tracking project</label><select class="select" id="timer-project" aria-describedby="timer-availability" ${timer||!timerProjects.length?'disabled':''}>${!timerProjects.length?'<option value="">No projects available in this workspace</option>':''}${timerProjects.map(p=>`<option value="${esc(p.id)}" ${timer?.projectId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+ <div class="timer-primary-actions">${timer?`<button class="btn timer-end" data-action="stop-timer">${ic('check')} End shift & save work</button>`:`<button class="btn timer-start" data-action="start-timer" aria-describedby="timer-availability" ${timerUnavailable?'disabled':''}>${ic('play')} Start work timer</button>`}</div>
+ <p class="timer-footnote" id="timer-availability" role="status">${ui.teamMode&&!timer?'Shared time tracking is not enabled yet. No work time is being recorded.':!timerProjects.length&&!timer?'Add an authorized project before starting a work timer.':timer?'Ending the shift saves worked hours as a draft timesheet.':'Work timer tracks billable time separately from breaks.'}</p></section>
  <section class="card break-panel">${cardHead('Take a proper break','Two 15-minute coffee breaks per shift, plus lunch.')}
  <div class="break-summary" aria-live="polite"><span>${ic('pause')} Planned rest</span><b>30 min coffee + ${lunchMinutes} min lunch</b></div>
  <div class="break-list">${breakButtons(timer)}</div><p id="break-nudge" class="break-nudge ${breakNudge(timer)?'is-visible':''}" role="status">${esc(breakNudge(timer))}</p>
@@ -842,8 +851,9 @@ async function cc12RequestAdminReset(targetId){
 async function cc12LoadSecurityEvents(){
  ui.cc12SecurityEvents=[];
  if(!ui.teamMode||!supabase||!['management','hr'].includes(ui.role))return;
+ const userId=ui.session?.user.id,ticket=nxSessionBoundary.ticket();
  const {data,error}=await supabase.from('cc_account_security_events').select('target_user_id,action,created_at').order('created_at',{ascending:false}).limit(200);
- if(!error)ui.cc12SecurityEvents=data||[];
+ if(nxSessionBoundary.current(ticket)&&ui.session?.user.id===userId&&!error)ui.cc12SecurityEvents=data||[];
 }
 function accessPeoplePage(){
  if(ui.role!=='management')return empty('Access restricted.');
@@ -1394,6 +1404,7 @@ function cc13UnitText(slug){return cc13UnitsDemo.find(u=>u.slug===slug)?.name||s
 function cc13IsPreview(){return previewFile&&!ui.teamMode}
 async function cc13Refresh(){
  if(!ui.teamMode||!supabase||!ui.session)return;
+ const userId=ui.session.user.id,ticket=nxSessionBoundary.ticket();
  cc13.loading=true;cc13.error='';
  const [u,m,d,g,r,e]=await Promise.all([
   supabase.from('cc_org_units').select('id,slug,name,parent_unit_id,active').eq('active',true),
@@ -1403,6 +1414,7 @@ async function cc13Refresh(){
   supabase.from('cc_org_access_requests').select('id,project_id,requester_id,reason,status,requested_until,requested_at').order('requested_at',{ascending:false}).limit(60),
   supabase.from('cc_org_access_events').select('id,unit_id,actor_id,target_user_id,action,at').order('at',{ascending:false}).limit(35)
  ]);
+ if(!nxSessionBoundary.current(ticket)||ui.session?.user.id!==userId)return;
  cc13.units=u.data||[];cc13.members=m.data||[];cc13.directory=d.data||[];
  cc13.grants=g.data||[];cc13.requests=r.data||[];cc13.events=e.data||[];
  cc13.error=[u,m,d,g,r].find(x=>x.error)?.error?.message||'';cc13.loading=false;
@@ -1683,7 +1695,7 @@ function render(){const root=document.getElementById('app');if(!root)return;
  const shortcuts=mobileNav();
  const sections=adaptiveNavigation(title),unread=scoped('notifications').some(n=>!n.seen);
  document.documentElement?.classList?.toggle?.('cc-mobile-menu-open',!!ui.sidebar);
- root.innerHTML=`<a class="skip" href="#cc-content">Skip to main content</a><div class="app ${ui.dark?'dark':''} cc84-density-${ui.density} ${ui.focusMode?'cc84-focus':''}" data-workspace-theme="${ui.workspace==='Job Collective'?'job':ui.workspace==='Code Collective'?'code':ui.workspace==='Creative Collective'?'creative':ui.workspace==='Civic Collective'?'civic':'all'}">${ui.sidebar?`<button class="mobile-nav-scrim" type="button" data-action="sidebar-close" aria-label="Close navigation"></button>`:''}<aside id="cc-mobile-navigation" class="sidebar ${ui.sidebar?'open':''}" aria-label="Full workspace menu"><div class="brand"><img class="nexus-sidebar-lockup nexus-logo-on-dark" src="assets/nexus-fivecolor-lockup-dark.png" alt="Nexus by The Collectives"><img class="nexus-sidebar-lockup nexus-logo-on-light" src="assets/nexus-fivecolor-lockup-light.png" alt="" aria-hidden="true"><button class="circlebtn sidebar-close" data-action="sidebar-close" aria-label="Close navigation">${ic('close')}</button></div><nav class="side-nav" aria-label="Main navigation">${sections}</nav><div class="side-bottom"><button class="side-user" data-go="Security & Settings"><span class="avatar">${ui.teamMode?esc(initials(ui.session?.user?.email||'CC')):'JL'}</span><span><b>${ui.teamMode?esc(ui.session?.user?.email||'Member'):'Nexus workspace'}</b><small>${ui.teamMode?esc(roleLabels[ui.role]||ui.role):esc(roleLabels[ui.role]||ui.role)+' workspace view'}</small></span>${ic('chevron')}</button><button class="btn nx-mobile-signout" type="button" data-action="sign-out">${ic('logout')} ${previewFile?'Exit preview':'Sign out'}</button></div></aside>
+ root.innerHTML=`<a class="skip" href="#cc-content">Skip to main content</a><div class="app ${ui.dark?'dark':''} cc84-density-${ui.density} ${ui.focusMode?'cc84-focus':''}" data-workspace-theme="${ui.workspace==='Job Collective'?'job':ui.workspace==='Code Collective'?'code':ui.workspace==='Creative Collective'?'creative':ui.workspace==='Civic Collective'?'civic':'all'}">${ui.sidebar?`<button class="mobile-nav-scrim" type="button" data-action="sidebar-close" aria-label="Close navigation"></button>`:''}<aside id="cc-mobile-navigation" class="sidebar ${ui.sidebar?'open':''}" aria-label="Full workspace menu"><div class="brand"><img class="nexus-sidebar-lockup nexus-logo-on-dark" src="assets/nexus-fivecolor-lockup-dark.png" alt="Nexus by The Collectives"><img class="nexus-sidebar-lockup nexus-logo-on-light" src="assets/nexus-fivecolor-lockup-light.png" alt="" aria-hidden="true"><button class="circlebtn sidebar-close" data-action="sidebar-close" aria-label="Close navigation">${ic('close')}</button></div><nav class="side-nav" aria-label="Main navigation"><div class="nx-nav-filter"><label for="nx-nav-find">Find a page</label><input id="nx-nav-find" type="search" autocomplete="off" placeholder="Search pages…" aria-label="Find a workspace page"><span class="nx-nav-empty" hidden>No matching page</span></div>${sections}</nav><div class="side-bottom"><button class="side-user" data-go="Security & Settings"><span class="avatar">${esc(initials(nxProfileIdentity().name))}</span><span class="nx-profile-details"><b>${esc(nxProfileIdentity().name)}</b>${nxProfileIdentity().email?`<small class="nx-profile-email">${esc(nxProfileIdentity().email)}</small>`:''}<small class="nx-profile-position">${esc(nxProfileIdentity().position)}</small></span>${ic('chevron')}</button><button class="btn nx-mobile-signout" type="button" data-action="sign-out">${ic('logout')} ${previewFile?'Exit preview':'Sign out'}</button></div></aside>
  <main class="main" id="cc-content" data-route="${esc(title)}" tabindex="-1"><div class="topbar"><button class="circlebtn menu-toggle" data-action="sidebar-open" aria-label="Open navigation" aria-expanded="${ui.sidebar?'true':'false'}" aria-controls="cc-mobile-navigation">${ic('menu')}</button><span class="mobile-top-logo">${brandIcon()}</span><div class="crumb">${esc(ui.workspace)} <span style="margin:0 7px">/</span> <b>${esc(title)}</b></div><span class="mobile-current" title="${esc(title)}">${esc(title)}</span><div class="top-spacer"></div><button class="searchbtn" data-action="search">${ic('search')} Search all records <span class="keycap">⌘K</span></button><button class="circlebtn" data-action="search" title="Search" aria-label="Search">${ic('search')}</button><button class="circlebtn" data-action="toggle-theme" title="Toggle appearance" aria-label="Toggle appearance">${ic(ui.dark?'sun':'moon')}</button><button class="circlebtn cc84-density-toggle" data-action="cc84-cycle-density" aria-label="Interface density: ${esc(ui.density)}. Change density" title="Density: ${esc(ui.density)}">${ic('filter')}</button><button class="circlebtn cc84-focus-toggle" data-action="cc84-focus" aria-label="${ui.focusMode?'Exit focus mode':'Enter focus mode'}" aria-pressed="${ui.focusMode}" title="${ui.focusMode?'Exit focus':'Focus mode'}">${ic('target')}</button><button class="circlebtn notification-trigger" data-action="notifications" aria-label="Notifications">${ic('bell')}${scoped('notifications').filter(n=>!n.seen).length?`<span class="notification-dot" aria-label="Unread notifications"></span>`:''}</button>${ui.role!=='client'?`<button class="circlebtn nx-mobile-orbit" type="button" data-action="orbit-chief-toggle" title="Ask Orbit" aria-label="${ui.orbitChiefOpen?'Close Ask Orbit':'Ask Orbit'}" aria-pressed="${ui.orbitChiefOpen}">${ic('orbit')}</button>`:''}<button class="cc12-logout-top" data-action="sign-out" aria-label="Log out" title="Log out">${ic('logout')}</button></div>
  
  ${mobileWorkspace()}
@@ -1833,7 +1845,7 @@ if(action.startsWith('cc11-mfa-')||action==='cc11-change-password'||action==='cc
   case 'export-backup':{if(ui.teamMode)return toast('Export permissions are managed by your organization.');downloadFile('collective-connect-local-backup.json',new Blob([JSON.stringify({version:1,exported:new Date().toISOString(),data:state},null,2)],{type:'application/json'}));return toast('Local records exported.')}
   case 'reset-demo':{if(!confirm('Restore starter records? This replaces your current local records.'))return;state=seed();ui.role=previewPinnedRole||'management';ui.workspace=previewPinnedRole==='client'?'Job Collective':'All Collectives';save();render();return toast('Starter records restored.')}
   case 'export-report':{const projects=scoped('projects');csvDownload('collective-connect-project-report.csv',['Project','Collective','Client','Status','Progress','Due'],projects.map(p=>[p.name,p.workspace,p.client,p.status,p.progress,p.due]));return toast('Current project report exported.')}
-  case 'sign-out':{ui.workpadOpen=false;if(previewFile){cc12State.previewEntered=false;cc12State.mode='login';ui.timer=null;persistTimer();ui.route='Overview';render();return;}if(!supabase){ui.teamMode=false;ui.session=null;render();return;}supabase.auth.signOut().then(()=>{ui.timer=null;persistTimer();ui.session=null;ui.member=null;ui.teamMode=false;ui.orgId=null;directory=[];cc12State.mode='login';render()}).catch(()=>cc12AuthFeedback('Sign-out failed. Please retry.',true));return}
+  case 'sign-out':{if(previewFile){cc12State.previewEntered=false;cc12State.mode='login';ui.timer=null;persistTimer();ui.route='Overview';render();return;}void nxSessionBoundary.signOut();return}
   case 'open-search-result':{ui.search=false;let route={projects:'Projects',tasks:'My Work',clients:'Clients',people:'People & HR',candidates:'People & HR',messages:'Inbox',files:'Files & Approvals',invoices:'Billing'}[btnNode?.dataset.kind]||'Overview';return routeTo(route)}
  }
 }
@@ -1924,25 +1936,32 @@ window.addEventListener('hashchange',()=>{const r=decodeURIComponent(location.ha
 setInterval(()=>{refreshWorldClocks();syncWorkpad();syncFloatingPad();checkBreakAlerts();if(!ui.timer)return;const el=document.getElementById('timer-live');if(el)el.textContent=clockfmt(workedSeconds(ui.timer));const br=document.getElementById('break-remaining');if(br&&ui.timer.status==='break'){const remaining=breakDuration(ui.timer.breakType)-ongoingBreakSeconds(ui.timer);br.textContent=(remaining<0?'Over by ':'')+clockfmt(Math.abs(remaining));br.classList.toggle('overdue',remaining<0);}const nudge=document.getElementById('break-nudge');if(nudge){nudge.textContent=breakNudge(ui.timer);nudge.classList.toggle('is-visible',!!nudge.textContent)}},1000);
 async function refreshCloud(){
  if(!supabase||!ui.session)return;
+ const ticket=nxSessionBoundary.ticket(),userId=ui.session.user.id;
+ const sameSession=()=>nxSessionBoundary.current(ticket)&&ui.session?.user.id===userId;
  state=Object.fromEntries(Object.keys(seed()).map(k=>[k,[]]));directory=[];
  const [rec,profiles,clients]=await Promise.all([
   supabase.from('cc5_records').select('*').order('created_at',{ascending:false}).limit(2000),
   supabase.from('cc5_profiles').select('user_id,display_name,role,collective,client_id,active,created_at').limit(400),
   supabase.from('cc5_clients').select('id,name,collective,status,created_at').limit(400)
  ]);
+ if(!sameSession())return;
  if(rec.error){ui.connectionError=rec.error.message;toast('Records could not be loaded: '+rec.error.message);render();return}
  if(profiles.error)toast('Account directory unavailable: '+profiles.error.message);
  directory=profiles.data||[]; await cc12LoadSecurityEvents();
+ if(!sameSession())return;
  const fresh=Object.fromEntries(Object.keys(seed()).map(k=>[k,[]]));
 for(const row of rec.data||[]){if(fresh[row.kind]&&row.payload&&typeof row.payload==='object')
   fresh[row.kind].push({...row.payload,id:row.id,status:row.status,clientId:row.client_id,subjectUserId:row.subject_user_id,createdBy:row.created_by,revision:row.revision,workspace:row.workspace});}
  fresh.clients=(clients.data||[]).map(x=>({...x,workspace:workspaceForCollective[x.collective],health:x.status==='active'?'Healthy':'Inactive'}));
- state=fresh;cc10Init();await cc11RefreshStagingData();ui.connectionError='';render();
+ state=fresh;cc10Init();await cc11RefreshStagingData();if(!sameSession())return;ui.connectionError='';render();
 }
 async function cloudInit(){if(!(CONFIG.supabaseUrl&&CONFIG.supabasePublishableKey)){render();return}
  try{const pkg=await import('https://esm.sh/@supabase/supabase-js@2.49.4');supabase=pkg.createClient(CONFIG.supabaseUrl,CONFIG.supabasePublishableKey,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
   supabase.auth.onAuthStateChange((event,session)=>{
-    if(ui.session?.user.id!==session?.user.id)cc11ResetInquiryInbox();
+    if(event==='PASSWORD_RECOVERY'||event==='SIGNED_IN'&&(!nxSessionBoundary.isBlocked()||nxLoginRequested)){nxSessionBoundary.signedIn();nxLoginRequested=false;}
+    if(!session){nxSessionBoundary.clear();return;}
+    if(nxSessionBoundary.isBlocked())return;
+    if(ui.session?.user.id!==session?.user.id){nxClearPrivateState();}
     ui.session=session;
     if(event==='PASSWORD_RECOVERY'){
      cc12State.recoveryPending=true;
@@ -1953,10 +1972,9 @@ async function cloudInit(){if(!(CONFIG.supabaseUrl&&CONFIG.supabasePublishableKe
      setTimeout(cc12PrepareRecovery,0);
      return;
     }
-    if(!session){cc12State.recoveryPending=false;state=Object.fromEntries(Object.keys(seed()).map(k=>[k,[]]));ui.teamMode=false;ui.orgId=null;ui.member=null;directory=[];cc12State.mode='login';render();return;}
     if(!cc12State.recoveryPending)setTimeout(loadMembership,0);
    });
-  const {data:{session}}=await supabase.auth.getSession();ui.session=session;if(session)await loadMembership();else render();
+  const ticket=nxSessionBoundary.ticket();const {data:{session}}=await supabase.auth.getSession();if(!nxSessionBoundary.current(ticket))return;ui.session=session;if(session)await loadMembership();else render();
  }catch(e){ui.connectionError='Connection setup failed: '+(e?.message||'unknown error');document.getElementById('app').innerHTML=`<div class="auth-page"><div class="auth-panel"><h1>Configuration problem</h1><p>${esc(ui.connectionError)}</p><p>For safety, this app does not silently fall back to demo mode when cloud configuration is supplied.</p></div></div>`}
 }
 function nexusEntryWorkspace(profile, memberships, entry) {
@@ -1993,8 +2011,8 @@ function nexusAccessNotice(title,message) {
 }
 async function loadMembership(){
  if(!supabase||!ui.session||cc12State.recoveryPending)return;
- const userId=ui.session.user.id;
- const sameUser=()=>ui.session?.user.id===userId&&!cc12State.recoveryPending;
+ const userId=ui.session.user.id,ticket=nxSessionBoundary.ticket();
+ const sameUser=()=>nxSessionBoundary.current(ticket)&&ui.session?.user.id===userId&&!cc12State.recoveryPending;
  try{
   const [level,factors]=await Promise.all([supabase.auth.mfa.getAuthenticatorAssuranceLevel(),supabase.auth.mfa.listFactors()]);
   if(!sameUser())return;
@@ -2028,7 +2046,7 @@ async function loadMembership(){
  await refreshCloud();
 }
 // Offline caching is only for the public application shell; authenticated responses are never cached.
-if(document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator && (location.protocol==='https:' || ['localhost','127.0.0.1'].includes(location.hostname))){
+if(!nxPrivateStaging&&document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator && (location.protocol==='https:' || ['localhost','127.0.0.1'].includes(location.hostname))){
  navigator.serviceWorker.register('./sw.js').then(reg=>{if(reg.waiting){pwa.updateReady=true;render()}
   reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed' && navigator.serviceWorker.controller){pwa.updateReady=true;render()}})});
  }).catch(err=>console.warn('PWA shell unavailable:',err?.message));
@@ -2051,11 +2069,12 @@ const cc11Sites=[
  {id:'central',name:'The Collectives',collective:'All Collectives',note:'General inquiries for Collectives HQ',icon:'folder',features:['General inquiries']},
  {id:'job',name:'Job Collectives',collective:'Job Collective',note:'Vacancies, job applications and staffing requests',icon:'users',features:['Careers feed','Applicant intake','Staffing leads']},
  {id:'code',name:'Code Collectives',collective:'Code Collective',note:'Product inquiries, demos and support requests',icon:'folder',features:['Product leads','Demo requests','Support intake']},
- {id:'creative',name:'Creative Collectives',collective:'Creative Collective',note:'Brand inquiries, project briefs and quotation requests',icon:'target',features:['Creative briefs','Quote requests','Client onboarding']}
+ {id:'creative',name:'Creative Collectives',collective:'Creative Collective',note:'Brand inquiries, project briefs and quotation requests',icon:'target',features:['Creative briefs','Quote requests','Client onboarding']},
+ {id:'civic',name:'Civic Collectives',collective:'Civic Collective',note:'Public service, community programs and civic partnerships',parentIntake:true,website:'https://ourcollectives.github.io/home/civic.html',features:['Civic projects','Community programs','Public-sector partnerships']}
 ];
 ui.cc11Sites=[];ui.cc11SiteStatusError=false;ui.cc11Jobs=[];ui.cc11RequestCount=0;ui.cc11Error='';
 let cc11InquiryInbox={userId:null,rows:[],error:false};
-const cc11InquiryUi={filter:'open',page:0,opened:null,drafts:new Map(),pending:new Set(),request:0};
+const cc11InquiryUi={testOnly:nxPrivateStaging,filter:'open',page:0,opened:null,drafts:new Map(),pending:new Set(),request:0};
 const cc11InquiryPageSize=30;
 const cc11InquiryStatuses=['New','Contacted','Qualified','Closed'];
 const cc11InquiryTeams=['All Collectives','Job Collective','Code Collective','Creative Collective'];
@@ -2068,24 +2087,27 @@ function cc11ResetInquiryInbox(){
  Object.assign(cc11InquiryUi,{filter:'open',page:0,opened:null});
  cc11InquiryUi.drafts.clear();
  cc11InquiryUi.pending.clear();
+ nxReplyRows.clear();nxReplyDrafts.clear();nxReplyBusy.clear();
 }
 const cc11Title=id=>id==='hq'?'Collectives HQ':(cc11Sites.find(s=>s.id===id)?.name||'Website');
 const cc11Collective=id=>({job:'Job Collective',code:'Code Collective',creative:'Creative Collective'})[id]||'Job Collective';
 function cc11Integrations(){
  if(ui.role!=='management')return empty('Management access required.');
  const rows=cc11Sites.map(x=>{
-  const cfg=ui.teamMode?ui.cc11Sites.find(r=>r.collective===x.id):undefined;
+  const cfg=ui.teamMode?ui.cc11Sites.find(r=>r.collective===(x.parentIntake?'central':x.id)):undefined;
   const enabled=cfg?.enabled===true;
-  const status=cfg?(enabled?'Configured':'Disabled'):'Status unavailable';
-  const intake=cfg?(enabled&&cfg.allow_intake?'Enabled':'Not enabled'):'—';
+  const status=cfg?(enabled?(x.parentIntake?'Shared parent intake':'Configured'):'Disabled'):'Status unavailable';
+  const intake=cfg?(enabled&&cfg.allow_intake?(x.parentIntake?'Via The Collectives':'Enabled'):'Not enabled'):'—';
   const jobs=cfg?(x.id==='job'&&enabled&&cfg.publish_jobs?'Enabled':'Not enabled'):'—';
   const modes=x.features.map(f=>`<span class="cc11-feature">${ic('check')}${esc(f)}</span>`).join('');
-  return `<section class="card cc11-site"><div class="cc11-site-top"><span class="cc11-site-icon cc11-${x.id}">${ic(x.icon)}</span><div><h2>${esc(x.name)}</h2><p class="card-sub">${esc(x.note)}</p></div><span class="cc11-connection ${enabled?'is-connected':''}">${status}</span></div><div class="cc11-site-body">${modes}</div><div class="cc11-site-foot"><div><small>Website</small><b>${cfg?.website_url?esc(cfg.website_url):'—'}</b></div><div><small>Intake endpoint</small><b>${intake}</b></div><div><small>Published jobs</small><b>${jobs}</b></div></div>${cfg&&!cfg.scoped_access?'<p class="card-sub">Status only. Inbox access follows workspace permissions.</p>':''}</section>`;
+  const logos={central:'parent.svg',job:'job.png',code:'code.png',creative:'creative.png',civic:'civic.webp'};
+  const website=x.website||cfg?.website_url;
+  return `<section class="card cc11-site nx-brand-connection" data-brand="${esc(x.id)}"><div class="cc11-site-top"><span class="cc11-site-icon"><img src="assets/collectives/${logos[x.id]}" alt="${esc(x.name)} official logo" width="48" height="48"></span><div class="nx-connection-heading"><h2>${esc(x.name)}</h2><p class="card-sub">${esc(x.note)}</p></div><span class="cc11-connection ${enabled?'is-connected':''}">${status}</span></div><div class="cc11-site-body">${modes}</div><dl class="nx-connection-facts"><div><dt>Website</dt><dd>${website?`<a href="${esc(website)}" target="_blank" rel="noopener noreferrer">${esc(website.replace(/^https:\/\//,''))}</a>`:'—'}</dd></div><div><dt>Intake endpoint</dt><dd>${intake}</dd></div><div><dt>Published jobs</dt><dd>${x.parentIntake?'Not applicable':jobs}</dd></div></dl>${x.parentIntake?'<p class="nx-connection-note">Civic inquiries currently use the parent form and arrive in Collectives HQ. No separate Civic intake endpoint is configured.</p>':cfg&&!cfg.scoped_access?'<p class="nx-connection-note">Inbox access follows workspace permissions.</p>':''}</section>`;
  }).join('');
  const active=ui.cc11Sites.filter(s=>s.enabled).length;
  const label=ui.teamMode?'Authenticated staging session':'Preview, no external connections';
  return `<div class="cc11-wrap"><div class="cc11-head"><div><span class="eyebrow">MANAGEMENT · WEBSITE INTEGRATIONS</span><h2>Website connections</h2><p>Publish approved vacancies and route external inquiries to authorized workflows. Connect stays the private system of record.</p></div><span class="cc11-stage">${ui.teamMode?'STAGING DATA':'PREVIEW ONLY'}</span></div>
- <div class="metrics">${metric('Websites',cc11Sites.length,'Our Collectives and division sites','folder')}${metric('Configured websites',ui.teamMode&&!ui.cc11SiteStatusError?active:'—','Visible staging configuration','check')}${metric('Public job openings',ui.teamMode?ui.cc11Jobs.filter(x=>x.status==='published').length:state.jobPosts.filter(x=>x.status==='Publish-ready').length,'Approved listings only','briefcase')}${metric('Website inquiries',ui.teamMode&&!cc11InquiryInbox.error?ui.cc11RequestCount:'—','Inquiries in the selected queue','message')}</div>
+ <div class="metrics">${metric('Website pages',cc11Sites.length,'Parent and four Collectives','folder')}${metric('Configured connections',ui.teamMode&&!ui.cc11SiteStatusError?active:'—','Direct intake configurations','check')}${metric('Public job openings',ui.teamMode?ui.cc11Jobs.filter(x=>x.status==='published').length:state.jobPosts.filter(x=>x.status==='Publish-ready').length,'Approved listings only','briefcase')}${metric('Website inquiries',ui.teamMode&&!cc11InquiryInbox.error?ui.cc11RequestCount:'—','Inquiries in the selected queue','message')}</div>
  <div class="cc11-sitegrid">${rows}</div>${cc11WebsiteInquiries()}<div class="grid2 cc11-bottom"><section class="card"><div class="card-head"><div><h2>Integration map</h2><p class="card-sub">Information flows through protected endpoints, not shared admin accounts.</p></div></div><div class="cc11-flow">${[['Public websites','Approved vacancies and scoped forms'],['Edge functions','Origin + Turnstile verification and validation'],['Supabase RLS','Four verified roles, separated client data'],['Collective Connect','Recruitment, delivery, approvals, messaging'],['Collective Orbit','Approved assistance only']].map(([a,b],i)=>`<div class="cc11-step"><span>${i+1}</span><div><b>${esc(a)}</b><small>${esc(b)}</small></div></div>`).join('')}</div></section>
  <section class="card"><div class="card-head"><div><h2>Launch prerequisites</h2><p class="card-sub">None of these are automatically complete just because an HTML preview works.</p></div></div><div class="cc11-checklist">${[['Dedicated staging project','Requires migration, auth and test accounts'],['Verified site origins','Use each real website domain in Edge secrets'],['Publishing approvals','Management MFA and published-status check'],['Private intake','Turnstile and restricted applicant records'],['Four-role access tests','Separate Management, HR, Client and VA accounts'],['Backups and restore','Recovery must be verified before production']].map(([a,b])=>`<div class="cc11-check"><span>${ic('shield')}</span><div><b>${esc(a)}</b><small>${esc(b)}</small></div></div>`).join('')}</div><button type="button" class="btn primary" data-action="cc11-refresh">${ic('refresh')} Refresh connection status</button></section></div>
  <div class="cc11-footnote">${ic('alert')} ${esc(label)}. ${ui.cc11Error?esc(ui.cc11Error):'Inquiry intake status is shown separately for each website.'}</div></div>`;
@@ -2106,7 +2128,7 @@ function cc11AssigneeOptions(workspace,selected){
 }
 function cc11InquiryConversion(lead){
  if(lead.status==='Converted')return lead.project_id?`<p>Client and project linked. <button type="button" class="btn small" data-go="Projects">View projects</button></p>`:'';
- if(lead.status!=='Qualified')return '';
+ if(lead.status!=='Qualified'||!nxInquiryWritable(lead))return '';
  const workspace=lead.routed_workspace||lead.workspace;
  const userId=ui.session?.user.id;
  const canConvert=cc11InquiryInbox.managers?.some(person=>person.user_id===userId&&person.workspace===workspace);
@@ -2156,7 +2178,7 @@ function cc11InquiryCard(lead){
   <p>${esc(lead.contact_name)} · ${esc(lead.email)}<br><small>From ${esc(source)} · ${esc(new Date(lead.created_at).toLocaleDateString())}</small></p>
   <p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(lead.message||'')}</p>
   ${notes?`<h3>Internal notes</h3><ul>${notes}</ul>`:''}
-  ${converted||cc11InquiryInbox.optionsError?'':`<form class="cc10-form" data-inquiry-editor="${esc(lead.id)}">
+  ${converted||cc11InquiryInbox.optionsError||!nxInquiryWritable(lead)?'':`<form class="cc10-form" data-inquiry-editor="${esc(lead.id)}">
    <input type="hidden" name="version" value="${esc(values.version)}">
    <fieldset data-inquiry-fields style="border:0;padding:0;margin:0;min-width:0"${cc11InquiryUi.pending.has(lead.id)?' disabled':''}>
    <div class="cc10-formgrid">
@@ -2171,6 +2193,7 @@ function cc11InquiryCard(lead){
    <p data-inquiry-feedback role="status"></p>
    <div class="cc10-formfoot"><button class="btn small" type="button" data-inquiry-reload hidden>Load latest details</button><button class="btn primary" type="submit"${cc11InquiryUi.pending.has(lead.id)?' disabled':''}>Save changes</button></div>
   </form>`}
+  ${nxInquiryReplyPanel(lead)}
   ${cc11InquiryConversion(lead)}</details>`;
 }
 function cc11WebsiteInquiries(){
@@ -2181,7 +2204,7 @@ function cc11WebsiteInquiries(){
  const entries=error?empty('Inquiries could not be loaded. Refresh connection status to try again.'):rows.length?rows.map(cc11InquiryCard).join(''):empty('No inquiries in this queue.');
  const pageLabel=rows.length?`Showing ${page*cc11InquiryPageSize+1}–${page*cc11InquiryPageSize+rows.length} of ${ui.cc11RequestCount}`:'';
  return `<section class="card cc11-bottom" aria-label="Website inquiries"><div class="card-head"><div><h2>Website inquiries</h2><p class="card-sub">Assign the next action for inquiries in your permitted workspaces.</p></div></div>
- ${cc11InquiryWeekly()}
+ ${nxPrivateStaging?`<label class="cc10-field"><span>Private staging view</span><select id="nx-inquiry-data-mode"><option value="test"${cc11InquiryUi.testOnly?' selected':''}>Test inquiries only</option><option value="standard"${!cc11InquiryUi.testOnly?' selected':''}>Standard inbox — read only</option></select></label><p role="status">${cc11InquiryUi.testOnly?'Synthetic test inquiries. Changes affect test records only.':'Standard inquiries are read-only in this private preview.'} No emails or paid AI calls.</p>`:cc11InquiryWeekly()}
  <label class="cc10-field"><span>Show</span><select id="cc11-inquiry-filter">${options.map(([value,label])=>`<option value="${value}"${filter===value?' selected':''}>${label}</option>`).join('')}</select></label>
  ${optionsError?'<p role="status">Editing options could not be loaded. Refresh connection status to try again.</p>':''}
  ${entries}
@@ -2192,10 +2215,10 @@ function cc11WebsiteInquiries(){
 async function cc11LoadInquiries(){
  const userId=ui.session?.user.id;
  if(!userId||!supabase||!ui.teamMode||ui.role!=='management')return;
- const request=++cc11InquiryUi.request;
+ const request=++cc11InquiryUi.request,ticket=nxSessionBoundary.ticket();
  const {filter,page}=cc11InquiryUi;
  const start=page*cc11InquiryPageSize;
- let query=supabase.from('nx_leads').select('id,website_id,workspace,contact_name,email,company,message,status,created_at,updated_at,assigned_to,follow_up_on,routed_workspace,inquiry_notes,project_id',{count:'exact'}).not('website_id','is',null).eq('is_test',false);
+ let query=supabase.from('nx_leads').select('id,website_id,workspace,contact_name,email,company,message,status,created_at,updated_at,assigned_to,follow_up_on,routed_workspace,inquiry_notes,project_id,is_test',{count:'exact'}).not('website_id','is',null).eq('is_test',nxPrivateStaging&&cc11InquiryUi.testOnly);
  if(filter!=='all'&&filter!=='expiry')query=query.in('status',['New','Contacted','Qualified']);
  if(filter==='mine')query=query.eq('assigned_to',userId);
  if(filter==='unassigned')query=query.is('assigned_to',null);
@@ -2207,7 +2230,7 @@ async function cc11LoadInquiries(){
   supabase.rpc('nx_inquiry_options'),
   supabase.rpc('nx_website_inquiry_weekly')
  ]);
- if(ui.session?.user.id!==userId||!ui.teamMode||ui.role!=='management'||request!==cc11InquiryUi.request)return;
+ if(!nxSessionBoundary.current(ticket)||ui.session?.user.id!==userId||!ui.teamMode||ui.role!=='management'||request!==cc11InquiryUi.request)return;
  if(!intakes.error&&page>0&&start>=(intakes.count||0)){
   cc11InquiryUi.page=Math.max(0,Math.ceil((intakes.count||0)/cc11InquiryPageSize)-1);
   return cc11LoadInquiries();
@@ -2215,6 +2238,7 @@ async function cc11LoadInquiries(){
  cc11InquiryInbox={userId,rows:intakes.data||[],error:!!intakes.error,optionsError:!!options.error,
   managers:options.data?.managers||[],canRoute:options.data?.can_route===true,weekly:weekly.data};
  ui.cc11RequestCount=intakes.count||0;
+ await nxLoadInquiryReplies(userId,request,ticket);
 }
 function cc11CaptureInquiry(form){
  const draft=Object.fromEntries(new FormData(form));
@@ -2226,6 +2250,10 @@ document.addEventListener('input',event=>{
  if(form?.dataset.inquiryEditor)cc11CaptureInquiry(form);
 });
 document.addEventListener('change',event=>{
+ if(event.target.id==='nx-inquiry-data-mode'&&nxPrivateStaging){
+  cc11InquiryUi.testOnly=event.target.value==='test';cc11InquiryUi.page=0;cc11InquiryUi.opened=null;cc11InquiryUi.drafts.clear();nxReplyDrafts.clear();nxReplyRows.clear();
+  void cc11LoadInquiries().then(render);return;
+ }
  if(event.target.id==='cc11-inquiry-filter'){
   cc11InquiryUi.filter=event.target.value;
   cc11InquiryUi.page=0;
@@ -2266,7 +2294,7 @@ document.addEventListener('click',event=>{
 });
 async function cc11SaveInquiry(form){
  const id=form.dataset.inquiryEditor;
- if(!ui.teamMode||ui.role!=='management'||!supabase||cc11InquiryUi.pending.has(id))return;
+ if(!nxInquiryWritable(nxCurrentInquiry(id))||!supabase||cc11InquiryUi.pending.has(id))return;
  const userId=ui.session?.user.id;
  const draft=cc11CaptureInquiry(form);
  const button=form.querySelector('[type="submit"]');
@@ -2306,7 +2334,7 @@ async function cc11SaveInquiry(form){
 }
 async function cc11ConvertInquiry(form){
  const id=form.dataset.inquiryConvert;
- if(!ui.teamMode||ui.role!=='management'||!supabase||cc11InquiryUi.pending.has(id))return;
+ if(!nxInquiryWritable(nxCurrentInquiry(id))||!supabase||cc11InquiryUi.pending.has(id))return;
  const userId=ui.session?.user.id;
  const fields=Object.fromEntries(new FormData(form));
  const button=form.querySelector('[type="submit"]');
@@ -2336,6 +2364,8 @@ async function cc11ConvertInquiry(form){
 }
 async function cc11RefreshStagingData(){
  if(!supabase||!ui.session)return;
+ const ticket=nxSessionBoundary.ticket(),refreshUser=ui.session.user.id;
+ const stillCurrent=()=>nxSessionBoundary.current(ticket)&&ui.session?.user.id===refreshUser;
  ui.cc11Error='';
  if(ui.role==='management'){
   const userId=ui.session.user.id;
@@ -2350,14 +2380,17 @@ async function cc11RefreshStagingData(){
  }
  if(ui.role==='hr'||ui.role==='management'){
   const {data,error}=await supabase.from('cc_jobs').select('id,collective,title,location,employment_type,salary_min,salary_max,currency,pay_interval,status,screening_questions,created_at').order('created_at',{ascending:false}).limit(100);
+  if(!stillCurrent())return;
   ui.cc11Jobs=error?[]:(data||[]);
   if(error)ui.cc11Error=error.message;
   const {data:appl,error:applErr}=await supabase.from('cc_job_applications').select('id,job_id,full_name,email,status,file_scan_status,submitted_at').order('submitted_at',{ascending:false}).limit(60);
+  if(!stillCurrent())return;
   ui.cc14StageApplications=applErr?[]:(appl||[]);
   if(applErr)ui.cc11Error=applErr.message;
  }
  if(['management','hr'].includes(ui.role)){
   const [cap,alloc]=await Promise.all([supabase.from('cc_staff_capacity').select('user_id,weekly_hours,timezone,skill_tags'),supabase.from('cc_staff_allocations').select('id,user_id,project_id,hours_per_week')]);
+  if(!stillCurrent())return;
   ui.cc11Capacity=cap.error?[]:(cap.data||[]);ui.cc11Allocations=alloc.error?[]:(alloc.data||[]);
  }
  if(['management','hr','client','partner'].includes(ui.role)){
@@ -2367,6 +2400,7 @@ async function cc11RefreshStagingData(){
    supabase.from('cc_deliverables').select('id,project_id,submitted_by,title,file_path,status,submitted_at'),
    supabase.from('cc_project_activity').select('id,project_id,actor_id,action,description,created_at')
   ]);
+  if(!stillCurrent())return;
   if(ps.error||reqs.error||deliveries.error){ui.cc11Error=ps.error?.message||reqs.error?.message||deliveries.error?.message;return;}
   const canonical=(ps.data||[]).map(x=>({id:x.id,name:x.title,clientId:x.client_id,workspace:cc11Collective(x.collective),status:x.status,owner:'Project team',progress:0,due:''}));
   const loadedProjectIds=new Set((state.projects||[]).map(project=>project.id));
@@ -2412,8 +2446,10 @@ async function cc11JobAction(button){
 ui.cc11MfaQr='';ui.cc11MfaFactorId='';ui.cc11MfaFactors=[];ui.cc11Aal='aal1';
 async function cc11RefreshMfaStatus(){
  if(!ui.teamMode&&!ui.session)return;
+ const userId=ui.session?.user.id,ticket=nxSessionBoundary.ticket();
  try{
   const [level,factors]=await Promise.all([supabase.auth.mfa.getAuthenticatorAssuranceLevel(),supabase.auth.mfa.listFactors()]);
+  if(!nxSessionBoundary.current(ticket)||ui.session?.user.id!==userId)return;
   ui.cc11Aal=level.data?.currentLevel||'aal1';ui.cc11MfaFactors=factors.data?.totp||[];
   if(ui.route==='Security & Settings')render();
  }catch{/* Display pending rather than claiming MFA succeeded. */}
@@ -2504,5 +2540,116 @@ async function cc11ReviewDeliverable(button){
  toast('Review recorded and audit event created.');await refreshCloud();
 }
 
+// Local QA is an environment selector, never an authorization grant. RLS applies
+// to every read/write. Normal deployment continues to exclude synthetic data.
+const nxReplyRows=new Map(),nxReplyDrafts=new Map(),nxReplyBusy=new Set();
+let nxReplyLoadError=false,nxLoginRequested=false;
+function nxCurrentInquiry(id){
+ if(!ui.teamMode||ui.role!=='management'||cc11InquiryInbox.userId!==ui.session?.user.id)return null;
+ return cc11InquiryInbox.rows.find(row=>row.id===id)||null;
+}
+function nxInquiryWritable(lead){return !!lead&&ui.teamMode&&ui.role==='management'&&(!nxPrivateStaging||lead.is_test===true);}
+function nxReplyAllowed(lead){
+ return nxInquiryWritable(lead)&&(cc11InquiryInbox.managers||[]).some(person=>person.user_id===ui.session?.user.id&&person.workspace===replyWorkspace(lead));
+}
+async function nxLoadInquiryReplies(userId,request,ticket){
+ nxReplyRows.clear();nxReplyLoadError=false;
+ const ids=cc11InquiryInbox.rows.map(row=>row.id);
+ if(!ids.length)return;
+ const result=await supabase.from('cc5_records').select('id,kind,workspace,status,payload,revision')
+  .eq('kind','articles').eq('status','Draft').eq('payload->>draftType','lead_reply').in('payload->>leadId',ids).order('created_at',{ascending:true});
+ if(!nxSessionBoundary.current(ticket)||ui.session?.user.id!==userId||request!==cc11InquiryUi.request)return;
+ nxReplyLoadError=!!result.error;
+ if(result.error)return;
+ for(const row of result.data||[]){const lead=nxCurrentInquiry(row.payload?.leadId);if(lead&&replyMatches(row,lead)&&!nxReplyRows.has(lead.id))nxReplyRows.set(lead.id,row);}
+}
+function nxInquiryReplyPanel(lead){
+ if(!nxReplyAllowed(lead))return '';
+ const record=nxReplyRows.get(lead.id),unsaved=nxReplyDrafts.get(lead.id);
+ const pending=nxReplyBusy.has(lead.id),buttonDisabled=pending?' disabled':'';
+ const content=record&&replyMatches(record,lead)?`<form class="cc10-form" data-inquiry-reply="${esc(lead.id)}" data-revision="${esc(unsaved?.revision??record.revision)}" data-draft-id="${esc(record.id)}">
+  <label class="cc10-field" for="reply-${esc(lead.id)}"><span>Editable reply</span><textarea id="reply-${esc(lead.id)}" name="body" required maxlength="5000" rows="10">${esc(unsaved?.body??record.payload.body??'')}</textarea></label>
+  <p data-reply-feedback role="status"></p><button class="btn primary" type="submit"${buttonDisabled}>Save reply draft</button>
+ </form>`:nxReplyLoadError?'<p role="status">Reply drafts could not be checked. Refresh connection status before preparing a draft.</p>':`<button type="button" class="btn" data-prepare-inquiry-reply="${esc(lead.id)}"${buttonDisabled}>Prepare clarification draft</button><p data-reply-feedback role="status"></p>`;
+ return `<section class="cc11-bottom" aria-label="Orbit reply draft"><span class="eyebrow">ORBIT · REPLY DRAFT</span><h3>Review before sending</h3><p class="card-sub">Rules-based clarification template. Edit and save here, then review and send yourself in Gmail. Nothing is sent or published; no paid AI is called.</p>${content}</section>`;
+}
+async function nxPrepareInquiryReply(button){
+ const lead=nxCurrentInquiry(button.dataset.prepareInquiryReply);if(!nxReplyAllowed(lead)||nxReplyBusy.has(lead.id)||nxReplyLoadError)return;
+ const userId=ui.session.user.id,ticket=nxSessionBoundary.ticket();nxReplyBusy.add(lead.id);button.disabled=true;
+ const feedback=button.parentElement.querySelector('[data-reply-feedback]');
+ try{
+  const id=await replyId(lead.id);if(!nxSessionBoundary.current(ticket))return;
+  const result=await supabase.from('cc5_records').insert({id,kind:'articles',workspace:replyWorkspace(lead),status:'Draft',created_by:userId,
+   payload:{title:'Orbit reply draft',body:clarificationReply(lead),status:'Draft',leadId:lead.id,draftType:'lead_reply',generationMethod:'rules_based',humanReviewRequired:true}});
+  if(!nxSessionBoundary.current(ticket)||ui.session?.user.id!==userId)return;
+  if(result.error&&result.error.code!=='23505')throw result.error;
+  await cc11LoadInquiries();
+  if(!nxSessionBoundary.current(ticket)||ui.session?.user.id!==userId)return;
+  if(!nxReplyRows.has(lead.id))throw Error('Draft could not be confirmed. Refresh before retrying.');
+  nxReplyBusy.delete(lead.id);render();toast('Clarification draft ready for your review. Nothing sent.');
+ }catch(error){if(nxSessionBoundary.current(ticket)&&feedback)feedback.textContent='Draft not prepared: '+error.message;}
+ finally{nxReplyBusy.delete(lead.id);button.disabled=false;}
+}
+async function nxSaveInquiryReply(form){
+ const lead=nxCurrentInquiry(form.dataset.inquiryReply),record=lead&&nxReplyRows.get(lead.id);
+ if(!nxReplyAllowed(lead)||!record||!replyMatches(record,lead)||record.id!==form.dataset.draftId||nxReplyBusy.has(lead.id))return;
+ const body=String(new FormData(form).get('body')||'').trim();if(!body||body.length>5000)return;
+ const userId=ui.session.user.id,ticket=nxSessionBoundary.ticket(),revision=Number(form.dataset.revision);
+ const feedback=form.querySelector('[data-reply-feedback]'),button=form.querySelector('button');
+ nxReplyBusy.add(lead.id);button.disabled=true;
+ try{
+  const current=await supabase.from('cc5_records').select('id,kind,workspace,status,payload,revision').eq('id',record.id).single();
+  if(!nxSessionBoundary.current(ticket)||ui.session?.user.id!==userId)return;
+  if(current.error||!replyMatches(current.data,lead)||current.data.revision!==revision)throw Error('The draft changed or access was removed. Copy your text, then refresh the inbox before saving.');
+  const result=await supabase.from('cc5_records').update({payload:{...current.data.payload,body}}).eq('id',record.id).eq('workspace',replyWorkspace(lead)).eq('kind','articles').eq('status','Draft').eq('revision',revision).select('id');
+  if(!nxSessionBoundary.current(ticket)||ui.session?.user.id!==userId)return;
+  if(result.error)throw result.error;
+  if(result.data?.length!==1)throw Error('The draft changed or access was removed. Copy your text and refresh before saving.');
+  nxReplyDrafts.delete(lead.id);await cc11LoadInquiries();
+  if(!nxSessionBoundary.current(ticket)||ui.session?.user.id!==userId)return;
+  nxReplyBusy.delete(lead.id);render();toast('Reply draft saved. Nothing sent or published.');
+ }catch(error){if(nxSessionBoundary.current(ticket))feedback.textContent='Draft not saved: '+error.message;}
+ finally{nxReplyBusy.delete(lead.id);button.disabled=false;}
+}
+document.addEventListener('click',event=>{const button=event.target.closest('[data-prepare-inquiry-reply]');if(button)void nxPrepareInquiryReply(button);});
+document.addEventListener('input',event=>{const form=event.target.form;if(form?.dataset.inquiryReply)nxReplyDrafts.set(form.dataset.inquiryReply,{body:form.elements.namedItem('body').value,revision:Number(form.dataset.revision)});});
+document.addEventListener('submit',event=>{if(event.target.dataset.inquiryReply){event.preventDefault();void nxSaveInquiryReply(event.target);}});
+
+function nxClearPrivateState(){
+ state=Object.fromEntries(Object.keys(seed()).map(key=>[key,[]]));directory=[];
+ cc11ResetInquiryInbox();nxReplyLoadError=false;
+ for(const key of Object.keys(ui))if(key.startsWith('cc11')||key.startsWith('cc14Stage'))ui[key]=Array.isArray(ui[key])?[]:null;
+ Object.assign(ui,{session:null,member:null,teamMode:false,orgId:null,orgMemberships:[],modal:null,modalData:null,search:false,filter:'',formDraft:{},timer:null,workpadOpen:false,projectDetailId:null,detailTaskId:null,orbitTaskId:null,orbitChiefOpen:false,orbitChiefSummary:'',connectionError:'',toast:''});
+ for(const key of ['requests','members','directory','units','grants','scopes','events'])cc13[key]=[];
+ cc13.loading=false;cc13.error='';ui.cc12SecurityEvents=[];
+ Object.assign(cc14,{questions:[],draft:{},applications:[],applicantJob:null,location:null,stagedApps:[]});
+ cc91Messenger={thread:null,filter:'',view:'all',draft:'',attachment:null,read:new Set(),pinned:new Set()};
+ Object.assign(cc12State,{mode:'login',recoveryPending:false,feedback:'',feedbackError:false,busy:false,email:'',mfaFactorId:'',mfaFactors:[]});
+ persistTimer();document.querySelectorAll('.toast').forEach(node=>node.remove());
+}
+const nxLogoutKey='nexus:logout:'+new URL(CONFIG.supabaseUrl||location.origin).hostname;
+function nxRemoveStoredSession(){
+ try{const ref=new URL(CONFIG.supabaseUrl).hostname.split('.')[0];localStorage.removeItem('sb-'+ref+'-auth-token');}catch{}
+}
+const nxSessionBoundary=createSessionBoundary({
+ clear:nxClearPrivateState,render,
+ signal:()=>{nxRemoveStoredSession();try{localStorage.setItem(nxLogoutKey,JSON.stringify({at:Date.now(),nonce:uid()}));}catch{}},
+ prepareSignOut:()=>{
+  const token=ui.session?.access_token;
+  return async()=>{
+   const ticket=nxSessionBoundary.ticket();
+   // Capture before clearing browser storage so server revocation still receives
+   // the existing session token. Never let a late response log out a new login.
+   let error=false;
+   try{if(token){const result=await fetch(CONFIG.supabaseUrl+'/auth/v1/logout',{method:'POST',credentials:'omit',headers:{apikey:CONFIG.supabasePublishableKey,Authorization:'Bearer '+token}});error=!result.ok&&![401,403,404].includes(result.status);}}
+   catch{error=true;}
+   if(ticket===nxSessionBoundary.ticket())try{await supabase?.auth.signOut({scope:'local'});}catch{}
+   return {error};
+  };
+ },
+ onError:()=>{cc12AuthFeedback('Signed out on this device. The server could not confirm revocation; sign in again if needed.',true);}
+});
+window.addEventListener('storage',event=>{if(event.key===nxLogoutKey&&event.newValue){nxRemoveStoredSession();nxSessionBoundary.clear();}});
+window.addEventListener('pageshow',event=>{if(event.persisted&&!ui.session)nxSessionBoundary.clear();});
 cloudInit();
 

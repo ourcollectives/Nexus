@@ -38,12 +38,12 @@
     const route = content?.getAttribute('data-route') || '';
     // Role-scoped navigation discovery: filter only the pages this account can see.
     const sideNav = app.querySelector('.side-nav');
-    if (sideNav && !sideNav.querySelector('.nx-nav-filter')) {
-      const filter = document.createElement('div');
+    if (sideNav && !sideNav.querySelector('#nx-nav-find')?.dataset.nxBound) {
+      const filter = sideNav.querySelector('.nx-nav-filter') || document.createElement('div');
       filter.className='nx-nav-filter';
-      filter.innerHTML='<label for="nx-nav-find">Find a page</label><input id="nx-nav-find" type="search" autocomplete="off" placeholder="Search pages…" aria-label="Find a workspace page"><span class="nx-nav-empty" hidden>No matching page</span>';
-      sideNav.prepend(filter);
-      const input=filter.querySelector('input');
+      if(!filter.querySelector('input'))filter.innerHTML='<label for="nx-nav-find">Find a page</label><input id="nx-nav-find" type="search" autocomplete="off" placeholder="Search pages…" aria-label="Find a workspace page"><span class="nx-nav-empty" hidden>No matching page</span>';
+      if(!filter.isConnected)sideNav.prepend(filter);
+      const input=filter.querySelector('input');input.dataset.nxBound='true';
       input.addEventListener('input',()=>{
         const q=input.value.trim().toLocaleLowerCase();
         let shown=0;
