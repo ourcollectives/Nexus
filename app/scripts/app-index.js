@@ -5,6 +5,7 @@ import {ServerTimerClient,serverTimerView,serverWorkSeconds,serverBreakSeconds} 
    Real security enforcement must be provided by the database schema and verified before deployment. */
 import {replyWorkspace,replyMatches,clarificationReply,replyId,privateStagingEnabled,createSessionBoundary} from './inquiry-replies.js';
 const CONFIG=window.COLLECTIVE_CONFIG||{};
+const nxServerTimeEnabled=CONFIG.serverTimeTracking===true;
 const nxPrivateStaging=privateStagingEnabled(window.NEXUS_PRIVATE_STAGING,location.hostname);
 const KEY='collective-connect-v8:local-review-records';
 const ICONS={
@@ -2631,7 +2632,7 @@ document.addEventListener('submit',event=>{if(event.target.dataset.inquiryReply)
 
 const nxTimeSubmitRequests=new Map();
 async function nxSubmitServerTime(id){
- const row=state.times.find(value=>value.id===id);if(!row||!nxPrivateStaging||!ui.nxTimerEnabled)return;
+ const row=state.times.find(value=>value.id===id);if(!row||!nxServerTimeEnabled||!ui.nxTimerEnabled)return;
  const userId=ui.session?.user.id,ticket=nxSessionBoundary.ticket(),key=userId+':'+id+':'+row.revision;
  if(!nxTimeSubmitRequests.has(key))nxTimeSubmitRequests.set(key,uid());
  try{
@@ -2643,7 +2644,7 @@ async function nxSubmitServerTime(id){
 const nxServerTimer=new ServerTimerClient((name,args)=>supabase.rpc(name,args));
 const nxTimerSignal='nexus:timer:'+new URL(CONFIG.supabaseUrl||location.origin).hostname;
 async function nxLoadServerTimer(){
- if(!nxPrivateStaging||!ui.teamMode||!ui.session||!['management','hr','partner'].includes(ui.role)){ui.nxTimerEnabled=false;return;}
+ if(!nxServerTimeEnabled||!ui.teamMode||!ui.session||!['management','hr','partner'].includes(ui.role)){ui.nxTimerEnabled=false;return;}
  const userId=ui.session.user.id,ticket=nxSessionBoundary.ticket();
  try{
   const loaded=await nxServerTimer.load();
@@ -2658,7 +2659,7 @@ async function nxLoadServerTimer(){
  }
 }
 async function nxServerTimerAction(action,id){
- if(!nxPrivateStaging||!ui.nxTimerEnabled)return toast('The shared timer is not enabled for this account.');
+ if(!nxServerTimeEnabled||!ui.nxTimerEnabled)return toast('The shared timer is not enabled for this account.');
  if(ui.nxTimerBusy)return;
  if(!navigator.onLine)return toast('Reconnect before changing the server timer. No change was saved.');
  const userId=ui.session?.user.id,ticket=nxSessionBoundary.ticket();
@@ -2684,8 +2685,8 @@ async function nxServerTimerAction(action,id){
  }
 }
 window.addEventListener('storage',event=>{if(event.key!==nxTimerSignal||!ui.session)return;try{if(JSON.parse(event.newValue||'{}').userId===ui.session.user.id){if(ui.modal||ui.search||document.activeElement?.closest('form'))void nxLoadServerTimer();else void refreshCloud();}}catch{}});
-window.addEventListener('focus',()=>{if(nxPrivateStaging&&ui.teamMode&&!ui.nxTimerBusy&&!ui.modal&&!ui.search&&!document.activeElement?.closest('form')&&(ui.timer?.serverOwned||['My Shift','Time & Attendance'].includes(ui.route)))void nxLoadServerTimer().then(render);});
-setInterval(()=>{if(nxPrivateStaging&&ui.teamMode&&ui.timer?.serverOwned&&!ui.nxTimerBusy&&!ui.modal&&!ui.search&&!document.activeElement?.closest('form')&&!document.hidden)void nxLoadServerTimer().then(render);},30000);
+window.addEventListener('focus',()=>{if(nxServerTimeEnabled&&ui.teamMode&&!ui.nxTimerBusy&&!ui.modal&&!ui.search&&!document.activeElement?.closest('form')&&(ui.timer?.serverOwned||['My Shift','Time & Attendance'].includes(ui.route)))void nxLoadServerTimer().then(render);});
+setInterval(()=>{if(nxServerTimeEnabled&&ui.teamMode&&ui.timer?.serverOwned&&!ui.nxTimerBusy&&!ui.modal&&!ui.search&&!document.activeElement?.closest('form')&&!document.hidden)void nxLoadServerTimer().then(render);},30000);
 function nxClearPrivateState(){
  nxServerTimer.reset();nxTimeSubmitRequests.clear();Object.assign(ui,{nxTimerEnabled:false,nxTimerBusy:false,nxTimerError:''});
  state=Object.fromEntries(Object.keys(seed()).map(key=>[key,[]]));directory=[];
