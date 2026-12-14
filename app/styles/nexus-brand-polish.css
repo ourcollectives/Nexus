@@ -8,6 +8,9 @@
 .app .timer-card .timer-primary-actions{display:flex;margin:0!important;padding:0;min-width:0}
 .app .timer-card .timer-start:disabled{opacity:1;cursor:not-allowed;background:#263b50!important;color:#c0cdda!important;border:1px solid #526a83!important;box-shadow:none!important}
 .app .timer-card .timer-footnote{color:#d5e0ed;line-height:1.6}
+.app .nx-time-exact{white-space:nowrap!important;font-variant-numeric:tabular-nums}
+#nx-timesheet-entries table{min-width:900px;table-layout:auto}
+#nx-timesheet-entries th,#nx-timesheet-entries td .btn{white-space:nowrap}
 .side-nav{scroll-behavior:auto!important;scrollbar-gutter:stable}
 .nav-btn .nx-orbit-nav-mark{width:22px;height:22px;object-fit:contain;flex:0 0 22px}
 .nav-btn.active .nx-orbit-nav-mark{background:#fff;border-radius:6px;padding:2px}

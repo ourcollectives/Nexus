@@ -1,3 +1,4 @@
+import {ServerTimerClient,serverTimerView,serverWorkSeconds,serverBreakSeconds} from './server-timer.js';
 
 /* Collective Connect — internal Management preview + secure fixed-role Supabase adapter.
    The standalone preview uses fictional local records; it does not grant real role switching.
@@ -235,11 +236,11 @@ ui.timer=readTimer();
 try{ui.orbitEmergencyStop=sessionStorage.getItem('cc-orbit:demo-stop')==='1'}catch{}
 // The workpad remains visible while a local shift is active, even after refresh.
 ui.workpadOpen=!!ui.timer&&window.matchMedia('(min-width: 851px)').matches;ui.workpadMinimized=false;
-function persistTimer(){try{if(ui.timer)localStorage.setItem(TIMER_KEY,JSON.stringify(ui.timer));else localStorage.removeItem(TIMER_KEY);}catch{if(!previewFile)toast('Timer storage is unavailable in this browser. Keep this tab open.')}}
-function breakDuration(type){return type==='lunch'?lunchMinutes*60:15*60}
+function persistTimer(){try{if(ui.teamMode){localStorage.removeItem(TIMER_KEY);return;}if(ui.timer)localStorage.setItem(TIMER_KEY,JSON.stringify(ui.timer));else localStorage.removeItem(TIMER_KEY);}catch{if(!previewFile)toast('Timer storage is unavailable in this browser. Keep this tab open.')}}
+function breakDuration(type){if(ui.timer?.serverOwned&&ui.timer.breakType===type&&ui.timer.plannedSeconds)return ui.timer.plannedSeconds;return type==='lunch'?lunchMinutes*60:15*60}
 function completedBreakSeconds(t){return (t?.breaks||[]).reduce((s,b)=>s+Number(b.seconds||0),0)}
-function ongoingBreakSeconds(t,now=Date.now()){return t?.status==='break'&&t.breakStart?Math.max(0,Math.floor((now-t.breakStart)/1000)):0}
-function workedSeconds(t,now=Date.now()){return t?Math.max(0,Math.floor((now-t.start)/1000)-completedBreakSeconds(t)-ongoingBreakSeconds(t,now)):0}
+function ongoingBreakSeconds(t,now=Date.now()){if(t?.serverOwned)return serverBreakSeconds(t);return t?.status==='break'&&t.breakStart?Math.max(0,Math.floor((now-t.breakStart)/1000)):0}
+function workedSeconds(t,now=Date.now()){if(t?.serverOwned)return serverWorkSeconds(t);return t?Math.max(0,Math.floor((now-t.start)/1000)-completedBreakSeconds(t)-ongoingBreakSeconds(t,now)):0}
 function breakTaken(t,type){return !!t?.breaks?.some(b=>b.type===type)||(t?.status==='break'&&t.breakType===type)}
 function breakNudge(t){if(!t||t.status==='break')return '';const h=workedSeconds(t)/3600;if(h>=6&&!breakTaken(t,'coffee2'))return 'Your second 15-minute coffee break is available.';if(h>=4&&!breakTaken(t,'lunch'))return 'Consider taking your lunch break.';if(h>=2&&!breakTaken(t,'coffee1'))return 'Your first 15-minute coffee break is available.';return ''}
 function endActiveBreak(t){if(!t||t.status!=='break')return;const seconds=ongoingBreakSeconds(t);t.breaks.push({type:t.breakType,seconds,start:t.breakStart,ended:Date.now(),plannedSeconds:breakDuration(t.breakType)});t.status='working';t.breakStart=null;t.breakType=null}
@@ -400,6 +401,19 @@ function persistRecord(kind,obj){
   if(!supabase||!ui.session){toast('Sign in again before saving.');return false}
   if(!Object.hasOwn(state,kind)){toast('Unsupported record type.');return false}
   const original=state[kind].find(x=>x.id===obj.id);
+  if(kind==='times'&&original?.timeSource==='server_timer'){
+   const userId=ui.session.user.id,ticket=nxSessionBoundary.ticket();
+   void (async()=>{try{
+    const current=await supabase.from('cc5_records').select('payload,revision').eq('id',obj.id).eq('kind','times').single();
+    if(!nxSessionBoundary.current(ticket)||ui.session?.user.id!==userId)return;
+    if(current.error||current.data?.revision!==original.revision)throw Error('Timesheet changed. Refresh before retrying.');
+    const saved=await supabase.from('cc5_records').update({status:obj.status,payload:{...current.data.payload,status:obj.status,note:obj.note??current.data.payload.note}}).eq('id',obj.id).eq('revision',original.revision).select('id');
+    if(!nxSessionBoundary.current(ticket)||ui.session?.user.id!==userId)return;
+    if(saved.error||saved.data?.length!==1)throw saved.error||Error('Timesheet changed.');
+    await refreshCloud();toast('Timesheet review saved. Measured time unchanged.');
+   }catch(error){if(nxSessionBoundary.current(ticket)){toast(error.message||'Timesheet review failed.');await refreshCloud();}}})();
+   return true;
+  }
   const subject=(isUUID(obj.assigneeId)?obj.assigneeId:(['times','leaveRequests','acknowledgements'].includes(kind)?ui.session.user.id:null));
   const clientId=isUUID(obj.clientId)?obj.clientId:(ui.role==='client'?ui.member?.client_id:null);
   const row={kind,workspace:obj.workspace&&workspaces.includes(obj.workspace)&&obj.workspace!=='All Collectives'?obj.workspace:(ui.workspace==='All Collectives'?'Job Collective':ui.workspace),status:obj.status||'Draft',payload:{...obj},client_id:clientId,subject_user_id:subject,created_by:ui.session.user.id};
@@ -620,30 +634,30 @@ function myWork(){
 }
 function timerLiveHtml(t){
  const elapsed=workedSeconds(t);
- return `<div class="timer-clockline"><div><span class="timer-small-label">${t?.status==='break'?'ON BREAK · WORK PAUSED':t?'FOCUSED WORK SESSION':'READY TO START'}</span><h2 id="timer-live" role="timer" aria-live="off">${clockfmt(elapsed)}</h2><span class="timer-secondary">Working time · breaks excluded</span></div><span class="timer-activity ${t?.status==='break'?'is-break':t?'is-active':''}">${ic(t?.status==='break'?'coffee':t?'activity':'clock')} ${t?.status==='break'?'On break':t?'Clock running':'Not running'}</span></div>`;
+ return `<div class="timer-clockline"><div><span class="timer-small-label">${t?.status==='paused'?'WORK PAUSED':t?.status==='break'?'ON BREAK · WORK PAUSED':t?'FOCUSED WORK SESSION':'READY TO START'}</span><h2 id="timer-live" role="timer" aria-live="off">${clockfmt(elapsed)}</h2><span class="timer-secondary">Working time · breaks excluded</span></div><span class="timer-activity ${t?.status==='break'?'is-break':t?'is-active':''}">${ic(t?.status==='paused'?'pause':t?.status==='break'?'coffee':t?'activity':'clock')} ${t?.status==='paused'?'Paused':t?.status==='break'?'On break':t?'Clock running':'Not running'}</span></div>`;
 }
 function breakButtons(t){return Object.entries(BREAK_TYPES).map(([k,b])=>{
  const active=t?.status==='break'&&t.breakType===k;
  const used=t?.breaks?.some(v=>v.type===k);
  const min=k==='lunch'?lunchMinutes:b.minutes;
- return `<button class="break-option ${active?'is-current':''} ${used?'is-taken':''}" data-action="${active?'end-break':'start-break'}" data-id="${esc(k)}" ${!t||(t.status==='break'&&!active)||used?'disabled':''} aria-label="${active?'End':used?'Taken:':'Start'} ${esc(b.name)}"><span class="break-icon">${ic(b.icon)}</span><span class="break-option-copy"><b>${esc(b.name)}</b><small>${used?'Taken':active?'Tap to return to work':min+' min planned'}</small></span>${active?ic('play'):used?ic('check'):!t?ic('lock'):ic('arrow')}</button>`;
+ return `<button class="break-option ${active?'is-current':''} ${used?'is-taken':''}" data-action="${active?'end-break':'start-break'}" data-id="${esc(k)}" ${!t||ui.nxTimerBusy||(t.status==='break'&&!active)||t.status==='paused'||used?'disabled':''} aria-label="${active?'End':used?'Taken:':'Start'} ${esc(b.name)}"><span class="break-icon">${ic(b.icon)}</span><span class="break-option-copy"><b>${esc(b.name)}</b><small>${used?'Taken':active?'Tap to return to work':min+' min planned'}</small></span>${active?ic('play'):used?ic('check'):!t?ic('lock'):ic('arrow')}</button>`;
  }).join('')}
-function timesPage(){let times=scoped('times'),sum=times.reduce((n,x)=>n+Number(x.hours||0),0),approved=times.filter(x=>x.status==='Approved').reduce((n,x)=>n+Number(x.hours||0),0);let timer=ui.timer;const timerProjects=scoped('projects'),timerUnavailable=!timer&&(ui.teamMode||!timerProjects.length);const plannedShift=scoped('schedules').find(x=>x.member==='You'&&x.date===today());
+function timesPage(){let times=scoped('times'),sum=times.reduce((n,x)=>n+Number(x.hours||0),0),approved=times.filter(x=>x.status==='Approved').reduce((n,x)=>n+Number(x.hours||0),0);let timer=ui.timer;const timerProjects=[...scoped('projects')];if(timer?.serverOwned&&!timerProjects.some(project=>project.id===timer.projectId)){const activeProject=state.projects.find(project=>project.id===timer.projectId);if(activeProject)timerProjects.push(activeProject);}const timerUnavailable=!timer&&(ui.nxTimerBusy||ui.teamMode&&!ui.nxTimerEnabled||!timerProjects.length);const plannedShift=scoped('schedules').find(x=>x.member==='You'&&x.date===today());
  return `${plannedShift?`<div class="shift-context">${ic('calendar')} <div><b>Today’s assigned shift · ${esc(plannedShift.start)}–${esc(plannedShift.end)}</b><small>${esc(plannedShift.timezone)} · This is the planned schedule, not a payroll calculation.</small></div><button class="btn small" data-go="Scheduling & Leave">View schedule</button></div>`:''}<div class="nx-time-layout"><div class="metrics">${metric('Total tracked',sum.toFixed(1)+' h','Recorded work only','clock')}${metric('Approved hours',approved.toFixed(1)+' h','Ready for billing review','check')}${metric('Awaiting review',times.filter(x=>x.status==='Submitted').length,'Submitted timesheets','alert')}${metric('Draft entries',times.filter(x=>x.status==='Draft').length,'Not yet submitted','file')}</div>
  <div class="grid2 equal time-workspace"><section class="timer-card" aria-label="Work and break timer"><div class="timer-header"><div><span class="timer-small-label">TIME & ATTENDANCE</span><h3>My work session</h3></div>${ic('clock')}</div>${timerLiveHtml(timer)}
- <div class="timer-project-row"><label for="timer-project">Tracking project</label><select class="select" id="timer-project" aria-describedby="timer-availability" ${timer||!timerProjects.length?'disabled':''}>${!timerProjects.length?'<option value="">No projects available in this workspace</option>':''}${timerProjects.map(p=>`<option value="${esc(p.id)}" ${timer?.projectId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
- <div class="timer-primary-actions">${timer?`<button class="btn timer-end" data-action="stop-timer">${ic('check')} End shift & save work</button>`:`<button class="btn timer-start" data-action="start-timer" aria-describedby="timer-availability" ${timerUnavailable?'disabled':''}>${ic('play')} Start work timer</button>`}</div>
- <p class="timer-footnote" id="timer-availability" role="status">${ui.teamMode&&!timer?'Shared time tracking is not enabled yet. No work time is being recorded.':!timerProjects.length&&!timer?'Add an authorized project before starting a work timer.':timer?'Ending the shift saves worked hours as a draft timesheet.':'Work timer tracks billable time separately from breaks.'}</p></section>
+ <div class="timer-project-row"><label for="timer-project">Tracking project</label><select class="select" id="timer-project" aria-describedby="timer-availability" ${timer||ui.nxTimerBusy||!timerProjects.length?'disabled':''}>${!timerProjects.length?'<option value="">No projects available in this workspace</option>':''}${timerProjects.map(p=>`<option value="${esc(p.id)}" ${timer?.projectId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+ <div class="timer-primary-actions">${timer?`<button class="btn timer-end" data-action="stop-timer" ${ui.nxTimerBusy?'disabled':''}>${ic('check')} End shift & save work</button>${timer.serverOwned?`<button class="btn" data-action="${timer.status==='paused'?'resume-work':'pause-work'}" ${ui.nxTimerBusy||timer.status==='break'?'disabled':''}>${ic(timer.status==='paused'?'play':'pause')} ${timer.status==='paused'?'Resume work':'Pause work'}</button>`:''}`:`<button class="btn timer-start" data-action="start-timer" aria-describedby="timer-availability" ${timerUnavailable?'disabled':''}>${ic('play')} Start work timer</button>`}</div>
+ <p class="timer-footnote" id="timer-availability" role="status">${ui.nxTimerError?esc(ui.nxTimerError):ui.teamMode&&ui.nxTimerEnabled?(timer?'Server session active. Pauses and breaks are excluded; end the shift to save a draft.':'Connected to the staging time pilot. Time is measured by the server.'):ui.teamMode&&!timer?'Shared time tracking is not enabled for this account. No work time is being recorded.':!timerProjects.length&&!timer?'Add an authorized project before starting a work timer.':timer?'Ending the shift saves worked hours as a draft timesheet.':'Work timer tracks billable time separately from breaks.'}</p></section>
  <section class="card break-panel">${cardHead('Take a proper break','Two 15-minute coffee breaks per shift, plus lunch.')}
  <div class="break-summary" aria-live="polite"><span>${ic('pause')} Planned rest</span><b>30 min coffee + ${lunchMinutes} min lunch</b></div>
  <div class="break-list">${breakButtons(timer)}</div><p id="break-nudge" class="break-nudge ${breakNudge(timer)?'is-visible':''}" role="status">${esc(breakNudge(timer))}</p>
  ${timer?.status==='break'?`<div class="break-in-progress" role="status"><div><b>${esc(BREAK_TYPES[timer.breakType]?.name||'Break')} in progress</b><small>Remaining planned time</small></div><strong id="break-remaining">${clockfmt(Math.max(0,breakDuration(timer.breakType)-ongoingBreakSeconds(timer)))}</strong></div>`:''}
- <div class="break-preferences"><label for="lunch-length">Lunch duration</label><select class="select" id="lunch-length" aria-label="Choose planned lunch duration"><option value="30" ${lunchMinutes===30?'selected':''}>30 minutes</option><option value="45" ${lunchMinutes===45?'selected':''}>45 minutes</option><option value="60" ${lunchMinutes===60?'selected':''}>60 minutes</option></select></div>
+ <div class="break-preferences"><label for="lunch-length">Lunch duration</label><select class="select" id="lunch-length" ${timer?.serverOwned&&timer.status==='break'?'disabled':''} aria-label="Choose planned lunch duration"><option value="30" ${lunchMinutes===30?'selected':''}>30 minutes</option><option value="45" ${lunchMinutes===45?'selected':''}>45 minutes</option><option value="60" ${lunchMinutes===60?'selected':''}>60 minutes</option></select></div>
  <div class="break-tool-row"><button class="btn small" data-action="enable-break-alerts">${ic('bell')} ${typeof Notification!=='undefined'&&Notification.permission==='granted'?'Alerts enabled':'Enable break alerts'}</button><button class="btn small" data-action="floating-workpad">${ic('clock')} Floating timer & tasks</button></div>
  <details class="break-guidance"><summary>${ic('shield')} How break tracking works <span class="break-guidance-caret" aria-hidden="true">⌄</span></summary><div class="break-guidance-content"><p class="break-tool-help">Breaks never end automatically. Alerts are best-effort while the app runs; closing the app requires a future push scheduler. The in-app workpad works across pages; the separate always-on-top window needs a compatible desktop browser.</p><p class="break-note">${ic('shield')} Breaks pause work tracking; actual break durations are saved in the timesheet. The timer won't force-end a break.</p></div></details></section></div></div>
  <div class="section-gap"></div><div class="card">${cardHead('Timesheet workflow','Clear steps from draft to approval')}
  <div class="time-flow">${[['Draft','Review your entry before sending','file'],['Submitted','Manager checks your work hours','clock'],['Approved','Ready for billing reconciliation','check'],['Rejected','Adjust and resubmit','alert']].map(([n,d,i])=>`<div class="time-flow-step"><span class="miniicon">${ic(i)}</span><b>${n}</b><small>${d}</small></div>`).join('')}</div></div>
- <div class="section-gap"></div><div class="card" id="nx-timesheet-entries" tabindex="-1">${cardHead('Timesheet entries','Break minutes are excluded from tracked work hours',btn('Manual entry','add-time','','primary'))}${table(['Member','Project','Date','Work hours','Breaks','Notes','Status','Actions'],times.map(t=>`<tr><td><b>${esc(t.member)}</b></td><td>${esc(projectName(t.projectId))}</td><td>${fmtDate(t.date)}</td><td>${Number(t.hours||0).toFixed(2)}</td><td>${t.breaks?.length?esc(Math.round(t.breaks.reduce((n,b)=>n+Number(b.seconds||0),0)/60)+' min · '+t.breaks.length+' breaks'):'—'}</td><td>${esc(t.note)}</td><td>${statusPill(t.status)}</td><td>${t.status==='Draft'?btn('Submit','submit-time',t.id):t.status==='Rejected'?btn('Resubmit','submit-time',t.id):'—'}</td></tr>`))}</div>`;
+ <div class="section-gap"></div><div class="card" id="nx-timesheet-entries" tabindex="-1">${cardHead('Timesheet entries','Break minutes are excluded from tracked work hours',btn('Manual entry','add-time','','primary'))}${table(['Member','Project','Date','Work hours','Breaks','Notes','Status','Actions'],times.map(t=>`<tr><td><b>${esc(t.member)}</b></td><td>${esc(projectName(t.projectId))}</td><td>${fmtDate(t.date)}</td><td>${t.timeSource==='server_timer'?`<span class="nx-time-exact" title="${Number(t.hours||0).toFixed(4)} hours">${clockfmt(Number(t.workSeconds)||0)}</span>`:Number(t.hours||0).toFixed(2)}</td><td>${t.breaks?.length?esc(Math.round(t.breaks.reduce((n,b)=>n+Number(b.seconds||0),0)/60)+' min · '+t.breaks.length+' breaks'):'—'}</td><td>${esc(t.note)}</td><td>${statusPill(t.status)}</td><td>${t.timeSource==='server_timer'&&ui.teamMode&&t.subjectUserId!==ui.session?.user.id?(['Draft','Returned'].includes(t.status)?'Owner submits':'—'):t.status==='Draft'?btn('Submit','submit-time',t.id):['Rejected','Returned'].includes(t.status)?btn('Resubmit','submit-time',t.id):'—'}</td></tr>`))}</div>`;
 }
 
 const candidateStages=['Applied','Screening','Interview','Offer','Hired'];
@@ -1617,7 +1631,7 @@ function workpadHtml(){
 function syncWorkpad(){
  const t=ui.timer,live=t?clockfmt(workedSeconds(t)):'00:00:00';
  document.querySelectorAll('[data-workpad-time]').forEach(el=>{if(el.textContent!==live)el.textContent=live});
- const mode=document.querySelector('[data-workpad-mode]');if(mode){const label=t?(t.status==='break'?`${BREAK_TYPES[t.breakType]?.name||'Break'} · paused`:'Working · '+projectName(t.projectId)):'No shift active';if(mode.textContent!==label)mode.textContent=label;}
+ const mode=document.querySelector('[data-workpad-mode]');if(mode){const label=t?(t.status==='paused'?'Paused · '+projectName(t.projectId):t.status==='break'?`${BREAK_TYPES[t.breakType]?.name||'Break'} · paused`:'Working · '+projectName(t.projectId)):'No shift active';if(mode.textContent!==label)mode.textContent=label;}
  const countdown=document.querySelector('[data-workpad-break]');if(countdown&&t?.status==='break'){const remaining=breakDuration(t.breakType)-ongoingBreakSeconds(t);countdown.textContent=remaining<0?'Over by '+clockfmt(-remaining):clockfmt(remaining);countdown.classList.toggle('is-overdue',remaining<0)}
 }
 
@@ -1626,7 +1640,7 @@ function syncFloatingPad(){
  try{
   const doc=floatingPad.document,active=doc.getElementById('float-time');if(!active)return;
   active.textContent=ui.timer?clockfmt(workedSeconds(ui.timer)):'00:00:00';
-  const label=doc.getElementById('float-mode');if(label)label.textContent=ui.timer?(ui.timer.status==='break'?`${BREAK_TYPES[ui.timer.breakType]?.name||'Break'} · ${clockfmt(ongoingBreakSeconds(ui.timer))}`:'Working · '+projectName(ui.timer.projectId)):'No shift in progress';
+  const label=doc.getElementById('float-mode');if(label)label.textContent=ui.timer?(ui.timer.status==='paused'?'Paused · '+projectName(ui.timer.projectId):ui.timer.status==='break'?`${BREAK_TYPES[ui.timer.breakType]?.name||'Break'} · ${clockfmt(ongoingBreakSeconds(ui.timer))}`:'Working · '+projectName(ui.timer.projectId)):'No shift in progress';
   const list=doc.getElementById('float-tasks');if(list){list.replaceChildren();const tasks=floatingTaskList();tasks.forEach(t=>{const row=doc.createElement('div');row.className='float-task';const b=doc.createElement('b');b.textContent=t.title;const small=doc.createElement('small');small.textContent=t.status+' · '+projectName(t.projectId);row.append(b,small);list.append(row)});if(!tasks.length)list.textContent='All caught up.'}
  }catch(e){console.warn('Floating workpad refresh failed',e)}
 }
@@ -1766,7 +1780,7 @@ function act(action,id='',btnNode=null){
  if(action==='cc12-recover'){cc12State.mode='recover';cc12State.feedback='';cc12State.email=document.getElementById('cc12-email')?.value?.trim()||cc12State.email;render();return}
  if(action==='cc12-back-login'){cc12State.mode='login';cc12State.feedback='';render();return}
  if(action==='cc12-toggle-password'){const input=document.getElementById('cc12-password');if(!input)return;input.type=input.type==='password'?'text':'password';const button=document.querySelector('[data-action="cc12-toggle-password"]');if(button){button.textContent=input.type==='text'?'Hide':'Show';button.setAttribute('aria-label',input.type==='text'?'Hide password':'Show password');button.setAttribute('aria-pressed',String(input.type==='text'))}return}
-if(action.startsWith('cc11-mfa-')||action==='cc11-change-password'||action==='cc11-reset-password'){void cc11AuthAction(action);return;}if(action==='cc11-refresh'){if(ui.teamMode){void cc11RefreshStagingData().then(render);toast('Refreshing connections…')}else toast('Preview only. No website credentials are configured.');return;}if(action.startsWith('orbit-'))return orbitAct(action,id);if(action==='inspect-role'){selectedInspector=id;render();return;}if(action==='inspect-va'){selectedVA=id;render();return;}if(action==='inspect-client'){selectedClient=id;render();return;}if(action.startsWith('ops-'))return opsAct(action,id,btnNode);if(action.startsWith('v8-'))return v8Action(action,id,btnNode);if(ui.teamMode&&!navigator.onLine&&['stop-timer','submit-time','approve','reject','next-candidate','ready-invoice','toggle-rule'].includes(action))return toast('Offline: reconnect before changing shared records.');const find=(kind)=>state[kind].find(x=>x.id===id);
+if(ui.teamMode&&action==='submit-time'&&state.times.find(row=>row.id===id)?.timeSource==='server_timer'){void nxSubmitServerTime(id);return;}if(ui.teamMode&&['start-timer','pause-work','resume-work','start-break','end-break','stop-timer'].includes(action)){void nxServerTimerAction(action,id);return;}if(action.startsWith('cc11-mfa-')||action==='cc11-change-password'||action==='cc11-reset-password'){void cc11AuthAction(action);return;}if(action==='cc11-refresh'){if(ui.teamMode){void cc11RefreshStagingData().then(render);toast('Refreshing connections…')}else toast('Preview only. No website credentials are configured.');return;}if(action.startsWith('orbit-'))return orbitAct(action,id);if(action==='inspect-role'){selectedInspector=id;render();return;}if(action==='inspect-va'){selectedVA=id;render();return;}if(action==='inspect-client'){selectedClient=id;render();return;}if(action.startsWith('ops-'))return opsAct(action,id,btnNode);if(action.startsWith('v8-'))return v8Action(action,id,btnNode);if(ui.teamMode&&!navigator.onLine&&['stop-timer','submit-time','approve','reject','next-candidate','ready-invoice','toggle-rule'].includes(action))return toast('Offline: reconnect before changing shared records.');const find=(kind)=>state[kind].find(x=>x.id===id);
  switch(action){
   case 'cc91-new-conversation':return showModal('conversation');
   case 'cc91-select-thread':cc91Messenger.thread=id;cc91Messenger.read.add(id);cc91SavePrefs();cc91Messenger.draft='';cc91Messenger.attachment=null;cc91Messenger.location=null;render();requestAnimationFrame(()=>{const el=document.getElementById('cc91-chat-scroll');if(el)el.scrollTop=el.scrollHeight});return;
@@ -1953,7 +1967,7 @@ async function refreshCloud(){
 for(const row of rec.data||[]){if(fresh[row.kind]&&row.payload&&typeof row.payload==='object')
   fresh[row.kind].push({...row.payload,id:row.id,status:row.status,clientId:row.client_id,subjectUserId:row.subject_user_id,createdBy:row.created_by,revision:row.revision,workspace:row.workspace});}
  fresh.clients=(clients.data||[]).map(x=>({...x,workspace:workspaceForCollective[x.collective],health:x.status==='active'?'Healthy':'Inactive'}));
- state=fresh;cc10Init();await cc11RefreshStagingData();if(!sameSession())return;ui.connectionError='';render();
+ state=fresh;cc10Init();await cc11RefreshStagingData();if(!sameSession())return;await nxLoadServerTimer();if(!sameSession())return;ui.connectionError='';render();
 }
 async function cloudInit(){if(!(CONFIG.supabaseUrl&&CONFIG.supabasePublishableKey)){render();return}
  try{const pkg=await import('https://esm.sh/@supabase/supabase-js@2.49.4');supabase=pkg.createClient(CONFIG.supabaseUrl,CONFIG.supabasePublishableKey,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
@@ -2615,7 +2629,65 @@ document.addEventListener('click',event=>{const button=event.target.closest('[da
 document.addEventListener('input',event=>{const form=event.target.form;if(form?.dataset.inquiryReply)nxReplyDrafts.set(form.dataset.inquiryReply,{body:form.elements.namedItem('body').value,revision:Number(form.dataset.revision)});});
 document.addEventListener('submit',event=>{if(event.target.dataset.inquiryReply){event.preventDefault();void nxSaveInquiryReply(event.target);}});
 
+const nxTimeSubmitRequests=new Map();
+async function nxSubmitServerTime(id){
+ const row=state.times.find(value=>value.id===id);if(!row||!nxPrivateStaging||!ui.nxTimerEnabled)return;
+ const userId=ui.session?.user.id,ticket=nxSessionBoundary.ticket(),key=userId+':'+id+':'+row.revision;
+ if(!nxTimeSubmitRequests.has(key))nxTimeSubmitRequests.set(key,uid());
+ try{
+  const result=await supabase.rpc('nx_submit_timer_entry',{timesheet_id:id,expected_revision:row.revision,request_id:nxTimeSubmitRequests.get(key)});
+  if(!nxSessionBoundary.current(ticket)||ui.session?.user.id!==userId)return;
+  if(result.error)throw result.error;nxTimeSubmitRequests.delete(key);await refreshCloud();toast('Timesheet submitted for review. Measured hours are unchanged.');
+ }catch(error){if(nxSessionBoundary.current(ticket)){toast(error.message||'Submission not confirmed. Refresh before retrying.');await refreshCloud();}}
+}
+const nxServerTimer=new ServerTimerClient((name,args)=>supabase.rpc(name,args));
+const nxTimerSignal='nexus:timer:'+new URL(CONFIG.supabaseUrl||location.origin).hostname;
+async function nxLoadServerTimer(){
+ if(!nxPrivateStaging||!ui.teamMode||!ui.session||!['management','hr','partner'].includes(ui.role)){ui.nxTimerEnabled=false;return;}
+ const userId=ui.session.user.id,ticket=nxSessionBoundary.ticket();
+ try{
+  const loaded=await nxServerTimer.load();
+  if(!loaded||!nxSessionBoundary.current(ticket)||ui.session?.user.id!==userId)return;
+  ui.nxTimerEnabled=nxServerTimer.enabled;ui.nxTimerError='';ui.timer=serverTimerView(nxServerTimer.active);
+  persistTimer();
+ }catch(error){
+  if(!nxSessionBoundary.current(ticket)||ui.session?.user.id!==userId)return;
+  ui.nxTimerEnabled=false;
+  if(error.code==='42501'){ui.timer=null;nxServerTimer.reset();}
+  ui.nxTimerError='Timer connection could not be verified. Reconnect and refresh before changing or saving time.';
+ }
+}
+async function nxServerTimerAction(action,id){
+ if(!nxPrivateStaging||!ui.nxTimerEnabled)return toast('The shared timer is not enabled for this account.');
+ if(ui.nxTimerBusy)return;
+ if(!navigator.onLine)return toast('Reconnect before changing the server timer. No change was saved.');
+ const userId=ui.session?.user.id,ticket=nxSessionBoundary.ticket();
+ const actions={'start-timer':'start','pause-work':'pause','resume-work':'resume','start-break':'break','end-break':'end_break','stop-timer':'stop'};
+ const projectId=action==='start-timer'?document.getElementById('timer-project')?.value:null;
+ if(action==='start-timer'&&!projectId)return toast('Choose an assigned project first.');
+ ui.nxTimerBusy=true;render();
+ try{
+  const result=await nxServerTimer.command(actions[action],{projectId,breakKind:action==='start-break'?id:null,lunchMinutes});
+  if(!result||!nxSessionBoundary.current(ticket)||ui.session?.user.id!==userId)return;
+  ui.timer=serverTimerView(nxServerTimer.active);ui.nxTimerEnabled=nxServerTimer.enabled;ui.nxTimerError='';
+  try{localStorage.setItem(nxTimerSignal,JSON.stringify({userId,at:Date.now(),nonce:uid()}));}catch{}
+  if(action==='stop-timer')await refreshCloud();
+  if(!nxSessionBoundary.current(ticket)||ui.session?.user.id!==userId)return;
+  toast(action==='stop-timer'?'Work hours saved once as a draft. Pauses and breaks excluded.':action==='start-break'?'Break started. Work hours are paused.':action==='pause-work'?'Work paused. Paused time is excluded.':action==='start-timer'?'Server work timer started.':'Work tracking resumed.');
+ }catch(error){
+  if(nxSessionBoundary.current(ticket)&&ui.session?.user.id===userId){
+   ui.nxTimerError='Timer change was not confirmed. '+(error.message||'Reconnect and refresh before retrying.');
+   await refreshCloud();toast(error.message||'Timer change not confirmed. Refresh before retrying.');
+  }
+ }finally{
+  if(nxSessionBoundary.current(ticket)&&ui.session?.user.id===userId){ui.nxTimerBusy=false;render();}
+ }
+}
+window.addEventListener('storage',event=>{if(event.key!==nxTimerSignal||!ui.session)return;try{if(JSON.parse(event.newValue||'{}').userId===ui.session.user.id){if(ui.modal||ui.search||document.activeElement?.closest('form'))void nxLoadServerTimer();else void refreshCloud();}}catch{}});
+window.addEventListener('focus',()=>{if(nxPrivateStaging&&ui.teamMode&&!ui.nxTimerBusy&&!ui.modal&&!ui.search&&!document.activeElement?.closest('form')&&(ui.timer?.serverOwned||['My Shift','Time & Attendance'].includes(ui.route)))void nxLoadServerTimer().then(render);});
+setInterval(()=>{if(nxPrivateStaging&&ui.teamMode&&ui.timer?.serverOwned&&!ui.nxTimerBusy&&!ui.modal&&!ui.search&&!document.activeElement?.closest('form')&&!document.hidden)void nxLoadServerTimer().then(render);},30000);
 function nxClearPrivateState(){
+ nxServerTimer.reset();nxTimeSubmitRequests.clear();Object.assign(ui,{nxTimerEnabled:false,nxTimerBusy:false,nxTimerError:''});
  state=Object.fromEntries(Object.keys(seed()).map(key=>[key,[]]));directory=[];
  cc11ResetInquiryInbox();nxReplyLoadError=false;
  for(const key of Object.keys(ui))if(key.startsWith('cc11')||key.startsWith('cc14Stage'))ui[key]=Array.isArray(ui[key])?[]:null;
